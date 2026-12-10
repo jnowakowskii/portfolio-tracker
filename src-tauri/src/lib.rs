@@ -22,10 +22,29 @@ struct YahooChartResult {
 }
 
 #[derive(Debug, Deserialize)]
+struct YahooChartMeta {
+    #[serde(default)]
+    currency: Option<String>,
+    #[serde(rename = "regularMarketPrice", default)]
+    regular_market_price: Option<f64>,
+}
+
+#[derive(Debug, Deserialize)]
 struct YahooChartData {
+    #[serde(default)]
+    meta: Option<YahooChartMeta>,
     events: Option<YahooChartEvents>,
     timestamp: Option<Vec<i64>>,
     indicators: Option<YahooChartIndicators>,
+}
+
+fn normalize_sub_unit(currency: &str) -> (&str, f64) {
+    match currency {
+        "GBp" | "GBX" => ("GBP", 100.0),
+        "ZAc" | "ZAC" => ("ZAR", 100.0),
+        "ILA" | "ILX" => ("ILS", 100.0),
+        other => (other, 1.0),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -278,7 +297,28 @@ async fn get_combined_data(
         }
     }
 
-    let fx_rates = parse_fx_rates(fx_quotes, &base_currency);
+    let mut fx_rates = parse_fx_rates(fx_quotes, &base_currency);
+
+    // dynamically fetch FX pairs for any additional currencies present in user quotes
+    let mut missing_fx_symbols: Vec<String> = Vec::new();
+    for q in &market_quotes {
+        if !q.currency.is_empty() && !fx_rates.contains_key(&q.currency) {
+            let pair = format!("{}{}=X", q.currency, base_currency);
+            if !missing_fx_symbols.contains(&pair) {
+                missing_fx_symbols.push(pair);
+            }
+        }
+    }
+
+    if !missing_fx_symbols.is_empty() {
+        let (crumb, cookie) = ensure_auth(&auth).await?;
+        if let Ok(extra_fx_quotes) = fetch_quotes(&missing_fx_symbols, &crumb, &cookie).await {
+            let extra_rates = parse_fx_rates(extra_fx_quotes, &base_currency);
+            for (k, v) in extra_rates {
+                fx_rates.entry(k).or_insert(v);
+            }
+        }
+    }
 
     Ok(CombinedData {
         market_quotes,
@@ -322,18 +362,33 @@ async fn fetch_quotes(
         .quote_response
         .result
         .into_iter()
-        .map(|q| MarketQuote {
-            symbol: q.symbol,
-            price: q.regular_market_price.unwrap_or(0.0),
-            change_percent: q.regular_market_change_percent.unwrap_or(0.0),
-            currency: q.currency.unwrap_or_else(|| "USD".to_string()),
-            name: q.short_name,
-            dividend_rate: q
+        .map(|q| {
+            let raw_currency = q.currency.unwrap_or_else(|| "USD".to_string());
+            let (major_currency, divisor) = normalize_sub_unit(&raw_currency);
+            let raw_price = q.regular_market_price.unwrap_or(0.0);
+            let normalized_price = raw_price / divisor;
+            let raw_div_rate = q
                 .dividend_rate
                 .or(q.trailing_annual_dividend_rate)
-                .or(Some(0.0)),
-            pe: q.trailing_pe,
-            yield_percent: q.dividend_yield,
+                .or(Some(0.0));
+            let normalized_div_rate = raw_div_rate.map(|r| {
+                if divisor > 1.0 && normalized_price > 0.0 && r > normalized_price {
+                    r / divisor
+                } else {
+                    r
+                }
+            });
+
+            MarketQuote {
+                symbol: q.symbol,
+                price: normalized_price,
+                change_percent: q.regular_market_change_percent.unwrap_or(0.0),
+                currency: major_currency.to_string(),
+                name: q.short_name,
+                dividend_rate: normalized_div_rate,
+                pe: q.trailing_pe,
+                yield_percent: q.dividend_yield,
+            }
         })
         .collect();
 
@@ -409,12 +464,32 @@ async fn fetch_dividends(
     let mut dividends = Vec::new();
     if let Some(results) = data.chart.result {
         if let Some(first_result) = results.first() {
+            let divisor = first_result
+                .meta
+                .as_ref()
+                .and_then(|m| m.currency.as_deref())
+                .map(|c| normalize_sub_unit(c).1)
+                .unwrap_or(1.0);
+            let normalized_price = first_result
+                .meta
+                .as_ref()
+                .and_then(|m| m.regular_market_price)
+                .map(|p| p / divisor)
+                .unwrap_or(0.0);
+
             if let Some(events) = &first_result.events {
                 if let Some(divs) = &events.dividends {
                     for div in divs.values() {
+                        let amount = if divisor > 1.0
+                            && (normalized_price <= 0.0 || div.amount > normalized_price * 0.25)
+                        {
+                            div.amount / divisor
+                        } else {
+                            div.amount
+                        };
                         dividends.push(DividendEvent {
                             symbol: symbol.to_string(),
-                            amount: div.amount,
+                            amount,
                             date: div.date,
                         });
                     }
@@ -498,6 +573,13 @@ async fn fetch_historical_prices(
     let mut prices = Vec::new();
     if let Some(results) = data.chart.result {
         if let Some(first_result) = results.first() {
+            let divisor = first_result
+                .meta
+                .as_ref()
+                .and_then(|m| m.currency.as_deref())
+                .map(|c| normalize_sub_unit(c).1)
+                .unwrap_or(1.0);
+
             if let (Some(timestamps), Some(indicators)) =
                 (&first_result.timestamp, &first_result.indicators)
             {
@@ -508,7 +590,7 @@ async fn fetch_historical_prices(
                                 if let Some(Some(close)) = closes.get(i) {
                                     prices.push(HistoricalPrice {
                                         timestamp: *t,
-                                        close: *close,
+                                        close: *close / divisor,
                                     });
                                 }
                             }
@@ -593,6 +675,13 @@ async fn fetch_intraday_prices(
     let mut prices = Vec::new();
     if let Some(results) = data.chart.result {
         if let Some(first_result) = results.first() {
+            let divisor = first_result
+                .meta
+                .as_ref()
+                .and_then(|m| m.currency.as_deref())
+                .map(|c| normalize_sub_unit(c).1)
+                .unwrap_or(1.0);
+
             if let (Some(timestamps), Some(indicators)) =
                 (&first_result.timestamp, &first_result.indicators)
             {
@@ -603,7 +692,7 @@ async fn fetch_intraday_prices(
                                 if let Some(Some(close)) = closes.get(i) {
                                     prices.push(HistoricalPrice {
                                         timestamp: *t,
-                                        close: *close,
+                                        close: *close / divisor,
                                     });
                                 }
                             }

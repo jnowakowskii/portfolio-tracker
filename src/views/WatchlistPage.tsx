@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Plus, Trash2, Search, Globe, X, PlusCircle, GripVertical, ChevronUp, ChevronDown } from "lucide-react";
 import { usePortfolioStore } from "../store/usePortfolioStore";
-import { searchSymbols, getExchangeFlag, type SymbolSearchResult } from "../services/marketData";
+import { searchSymbols, getExchangeFlag, normalizeQuote, type SymbolSearchResult } from "../services/marketData";
 import { AddTransactionModal } from "../components/ui/AddTransactionModal";
 import { LineChart, Line, ResponsiveContainer, YAxis } from "recharts";
 
@@ -373,7 +373,8 @@ export function WatchlistPage() {
                 </tr>
               ) : (
                 watchlist.map((symbol, index) => {
-                  const quote = quotes.find((q) => q.symbol === symbol);
+                  const rawQuote = quotes.find((q) => q.symbol === symbol);
+                  const quote = rawQuote ? normalizeQuote(rawQuote) : undefined;
                   const stockName = quote?.name || symbol;
 
                   const isDraggingThis = dragState?.fromIndex === index;

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { PieChart as PieChartIcon } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { CURRENCY_SYMBOLS } from "../services/marketData";
+import { CURRENCY_SYMBOLS, normalizeQuote, getFxRate, getMajorCurrency } from "../services/marketData";
 import { usePortfolioStore } from "../store/usePortfolioStore";
 
 const COLORS = [
@@ -70,19 +70,20 @@ function getPlColor(value: number): string {
 export function AllocationPage() {
   const { holdings, quotes, fxRates, baseCurrency, isPrivacyModeEnabled } = usePortfolioStore();
   const baseSymbol = CURRENCY_SYMBOLS[baseCurrency] ?? baseCurrency;
-  const baseRate = fxRates[baseCurrency] ?? 1.0;
+  const baseRate = getFxRate(baseCurrency, fxRates) || 1.0;
   const mask = "*****";
 
   const { holdingsData, currencyData, totalValue, totalCostBase } = useMemo(() => {
     const hData = holdings.map(h => {
-      const quote = quotes.find(q => q.symbol === h.symbol);
+      const rawQuote = quotes.find(q => q.symbol === h.symbol);
+      const quote = rawQuote ? normalizeQuote(rawQuote) : undefined;
       let valueBase = 0;
       if (quote) {
-        const vPln = h.quantity * quote.price * (fxRates[quote.currency] ?? 1.0);
-        valueBase = vPln / baseRate;
+        const vIntermediate = h.quantity * quote.price * getFxRate(quote.currency, fxRates);
+        valueBase = vIntermediate / baseRate;
       }
-      const cPln = h.totalCost * (fxRates[h.currency] ?? 1.0);
-      const costBase = cPln / baseRate;
+      const cIntermediate = h.totalCost * getFxRate(h.currency, fxRates);
+      const costBase = cIntermediate / baseRate;
       const avgCostBase = h.quantity > 0 ? costBase / h.quantity : 0;
       const plBase = valueBase - costBase;
       const plPercent = costBase > 0 ? (plBase / costBase) * 100 : 0;
@@ -92,9 +93,9 @@ export function AllocationPage() {
         symbol: h.symbol,
         stockName: quote?.name || h.symbol,
         price: quote?.price || 0,
-        priceCurrency: quote?.currency || h.currency,
+        priceCurrency: quote?.currency || getMajorCurrency(h.currency),
         avgCost: h.quantity > 0 ? h.totalCost / h.quantity : 0,
-        costCurrency: h.currency,
+        costCurrency: getMajorCurrency(h.currency),
         avgCostBase,
         totalCostBase: costBase,
         plBase,
@@ -109,7 +110,7 @@ export function AllocationPage() {
 
     const currencyMap = new Map<string, number>();
     for (const item of hData) {
-      const curr = (item.priceCurrency || baseCurrency).toUpperCase();
+      const curr = getMajorCurrency(item.priceCurrency || baseCurrency);
       currencyMap.set(curr, (currencyMap.get(curr) ?? 0) + item.value);
     }
     const cData = Array.from(currencyMap.entries())

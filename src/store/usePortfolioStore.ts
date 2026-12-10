@@ -7,6 +7,8 @@ import {
   aggregateHoldings,
   calculatePortfolioValue,
   calculateTotalCost,
+  normalizeQuote,
+  SUB_UNIT_CURRENCIES,
   type MarketQuote,
   type Transaction,
   type PortfolioHolding,
@@ -178,9 +180,18 @@ export const usePortfolioStore = create<PortfolioState>()(
         get().reorderWatchlist(index, targetIndex);
       },
       setBaseCurrency: async (currency: SupportedCurrency) => {
-        set({ baseCurrency: currency });
-        // fetch rates and recalculate
-        await get().fetchMarketData();
+        const state = get();
+        const pivot = state.fxRates[currency];
+        let rebasedRates: FxRates = state.fxRates;
+        if (pivot && pivot > 0) {
+          rebasedRates = Object.fromEntries(
+            Object.entries(state.fxRates).map(([k, v]) => [k, v / pivot])
+          );
+          rebasedRates[currency] = 1.0;
+        }
+        set({ baseCurrency: currency, fxRates: rebasedRates });
+        // force refresh FX rates, portfolio history, and dividends for the new base currency
+        await get().fetchMarketData(undefined, true);
       },
 
       importTransactions: async (txs) => {
@@ -210,8 +221,14 @@ export const usePortfolioStore = create<PortfolioState>()(
           set({ transactions: result });
 
           const state = get();
+          const hadSubUnitQuotes = state.quotes.some(q => Boolean(SUB_UNIT_CURRENCIES[q.currency]));
+          const normalizedQuotes = state.quotes.map(normalizeQuote);
           const currentHoldings = aggregateHoldings(result);
-          set({ holdings: currentHoldings });
+          set({
+            holdings: currentHoldings,
+            quotes: normalizedQuotes,
+            ...(hadSubUnitQuotes ? { lastFetchedSymbols: [] } : {}),
+          });
 
           if (currentHoldings.length === 0) {
             set({
@@ -228,7 +245,7 @@ export const usePortfolioStore = create<PortfolioState>()(
             return result;
           }
 
-          const pValue = calculatePortfolioValue(currentHoldings, state.quotes, state.fxRates);
+          const pValue = calculatePortfolioValue(currentHoldings, normalizedQuotes, state.fxRates);
           const tCost = calculateTotalCost(currentHoldings, state.fxRates);
           set({ portfolioValue: pValue, totalCost: tCost });
 
@@ -240,7 +257,7 @@ export const usePortfolioStore = create<PortfolioState>()(
             pValue,
             tCost,
             currentHoldings,
-            state.quotes
+            normalizedQuotes
           );
 
           set({
@@ -294,9 +311,10 @@ export const usePortfolioStore = create<PortfolioState>()(
           const sortedSymbols = [...symbols].sort();
           const symbolsChanged = JSON.stringify(sortedSymbols) !== JSON.stringify(state.lastFetchedSymbols);
           const timeSinceLastFetch = Date.now() - (state.apiStats.lastFetchTime ? new Date(state.apiStats.lastFetchTime).getTime() : 0);
-          const needsApiFetch = forceApiRefresh || symbolsChanged || timeSinceLastFetch > 5 * 60 * 1000;
+          const hasSubUnitQuotes = state.quotes.some(q => Boolean(SUB_UNIT_CURRENCIES[q.currency]));
+          const needsApiFetch = forceApiRefresh || symbolsChanged || hasSubUnitQuotes || timeSinceLastFetch > 5 * 60 * 1000;
 
-          let marketQuotes: MarketQuote[] = state.quotes;
+          let marketQuotes: MarketQuote[] = state.quotes.map(normalizeQuote);
           let rates: FxRates = state.fxRates;
           let events: DividendEvent[] = state.dividendEvents;
 
@@ -305,7 +323,8 @@ export const usePortfolioStore = create<PortfolioState>()(
             try {
               const data = await getCombinedDataRaw(symbols, currentBaseCurrency);
               // preserve existing trend data to prevent UI flicker while intraday data is loading
-              marketQuotes = data.market_quotes.map(newQuote => {
+              marketQuotes = data.market_quotes.map(rawQuote => {
+                const newQuote = normalizeQuote(rawQuote);
                 const existingQuote = state.quotes.find(q => q.symbol === newQuote.symbol);
                 if (existingQuote) {
                   return {
@@ -340,7 +359,7 @@ export const usePortfolioStore = create<PortfolioState>()(
             let historicalPrices: Record<string, HistoricalPrice[]> = {};
             try {
               historicalPrices = await invoke<Record<string, HistoricalPrice[]>>("get_historical_prices", { symbols });
-              const history = generatePortfolioHistory(txs, historicalPrices, rates, currentBaseCurrency, 1825);
+              const history = generatePortfolioHistory(txs, historicalPrices, rates, currentBaseCurrency, 1825, marketQuotes);
               set({ portfolioHistory: history });
             } catch (error) {
               console.error("Failed to fetch historical prices:", error);

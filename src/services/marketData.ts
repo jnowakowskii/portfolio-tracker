@@ -153,12 +153,60 @@ export function getExchangeFlag(exchange?: string, quoteType?: string): string {
 
 // helpers
 
+export const SUB_UNIT_CURRENCIES: Record<string, { major: string; divisor: number }> = {
+  GBp: { major: "GBP", divisor: 100 },
+  GBX: { major: "GBP", divisor: 100 },
+  ZAc: { major: "ZAR", divisor: 100 },
+  ZAC: { major: "ZAR", divisor: 100 },
+  ILA: { major: "ILS", divisor: 100 },
+  ILX: { major: "ILS", divisor: 100 },
+};
 
-// transactions into net holdings per symbol
+export function getMajorCurrency(currency: string): string {
+  return SUB_UNIT_CURRENCIES[currency]?.major ?? currency.toUpperCase();
+}
+
+export function getFxRate(currency: string, fxRates: FxRates): number {
+  const sub = SUB_UNIT_CURRENCIES[currency];
+  if (sub) {
+    return (fxRates[sub.major] ?? 1.0) / sub.divisor;
+  }
+  return fxRates[currency] ?? fxRates[currency.toUpperCase()] ?? 1.0;
+}
+
+export function normalizeQuote(quote: MarketQuote): MarketQuote {
+  const sub = SUB_UNIT_CURRENCIES[quote.currency];
+  if (!sub) return quote;
+
+  const normalizedPrice = quote.price / sub.divisor;
+  const normalizedDivRate =
+    quote.dividend_rate && normalizedPrice > 0 && quote.dividend_rate > normalizedPrice
+      ? quote.dividend_rate / sub.divisor
+      : quote.dividend_rate;
+  const normalizedHistory = quote.history7d
+    ? quote.history7d.map(v => v / sub.divisor)
+    : quote.history7d;
+
+  return {
+    ...quote,
+    price: normalizedPrice,
+    currency: sub.major,
+    dividend_rate: normalizedDivRate,
+    history7d: normalizedHistory,
+  };
+}
+
+// transactions into net holdings per symbol (processed chronologically for accurate moving-average cost basis)
 export function aggregateHoldings(transactions: Transaction[]): PortfolioHolding[] {
+  const sorted = [...transactions].sort((a, b) => {
+    const timeDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
+    if (timeDiff !== 0) return timeDiff;
+    return a.id - b.id;
+  });
+
   const map = new Map<string, PortfolioHolding>();
 
-  for (const tx of transactions) {
+  for (const tx of sorted) {
     const existing = map.get(tx.symbol) ?? {
       symbol: tx.symbol,
       quantity: 0,
@@ -167,19 +215,29 @@ export function aggregateHoldings(transactions: Transaction[]): PortfolioHolding
     };
 
     if (tx.side === "BUY") {
+      if (existing.quantity <= 1e-8) {
+        existing.quantity = 0;
+        existing.totalCost = 0;
+        existing.currency = tx.currency || "PLN";
+      }
       existing.quantity += tx.quantity;
       existing.totalCost += tx.quantity * tx.price + tx.commission;
     } else {
       const avgCost = existing.quantity > 0 ? existing.totalCost / existing.quantity : 0;
+      const sellQty = Math.min(tx.quantity, existing.quantity);
       existing.quantity -= tx.quantity;
-      existing.totalCost -= avgCost * tx.quantity;
+      existing.totalCost -= avgCost * sellQty;
+      if (existing.quantity <= 1e-8) {
+        existing.quantity = 0;
+        existing.totalCost = 0;
+      }
     }
 
     map.set(tx.symbol, existing);
   }
 
-  // return positions with shares still in portfoio
-  return Array.from(map.values()).filter(h => h.quantity > 0);
+  // return positions with shares still in portfolio
+  return Array.from(map.values()).filter(h => h.quantity > 1e-8);
 }
 
 // calculate total portfolio value
@@ -188,7 +246,7 @@ export function calculatePortfolioValue(
   quotes: MarketQuote[],
   fxRates: FxRates
 ): number {
-  const priceMap = new Map(quotes.map(q => [q.symbol, q]));
+  const priceMap = new Map(quotes.map(q => [q.symbol, normalizeQuote(q)]));
 
   return holdings.reduce((total, h) => {
     const quote = priceMap.get(h.symbol);
@@ -196,7 +254,7 @@ export function calculatePortfolioValue(
 
     const priceInNative = quote.price;
     // the quote currency tells us what currency the market price is in
-    const fxRate = fxRates[quote.currency] ?? 1.0;
+    const fxRate = getFxRate(quote.currency, fxRates);
     return total + h.quantity * priceInNative * fxRate;
   }, 0);
 }
@@ -208,7 +266,7 @@ export function calculateTotalCost(
   fxRates: FxRates
 ): number {
   return holdings.reduce((total, h) => {
-    const fxRate = fxRates[h.currency] ?? 1.0;
+    const fxRate = getFxRate(h.currency, fxRates);
     return total + h.totalCost * fxRate;
   }, 0);
 }

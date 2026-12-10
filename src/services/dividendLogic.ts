@@ -1,4 +1,4 @@
-import { Transaction, PortfolioHolding, MarketQuote } from "./marketData";
+import { Transaction, PortfolioHolding, MarketQuote, normalizeQuote, getFxRate, getMajorCurrency } from "./marketData";
 
 export interface DividendEvent {
   symbol: string;
@@ -81,6 +81,14 @@ export function calculateDividends(
   let totalAllTime = 0;
   let annualIncome = 0;
   let totalReceivedDividends = 0;
+  const baseRate = getFxRate(baseCurrency, fxRates) || 1.0;
+
+  const findQuote = (symbol: string): MarketQuote | undefined => {
+    const raw = Array.isArray(quotes)
+      ? quotes.find((q: any) => q.symbol === symbol)
+      : quotes[symbol] || Object.values(quotes).find((q: any) => q.symbol === symbol);
+    return raw ? normalizeQuote(raw) : undefined;
+  };
 
   const monthlyData: MonthlyDividend[] = MONTH_NAMES.map(month => ({ month, amount: 0 }));
   const currencyMap = new Map<string, string>();
@@ -107,18 +115,16 @@ export function calculateDividends(
 
   for (const [symbol, currentQty] of currentHoldingsMap.entries()) {
     if (currentQty <= 0) continue;
-    
-    const quote = Array.isArray(quotes)
-      ? quotes.find((q: any) => q.symbol === symbol)
-      : quotes[symbol] || Object.values(quotes).find((q: any) => q.symbol === symbol);
-    
+
+    const quote = findQuote(symbol);
+
     const annualPerShareNative = quote?.dividendRate || quote?.dividend_rate || 0;
     if (annualPerShareNative <= 0) continue;
 
     const symEvents = eventsBySymbol.get(symbol) || [];
     symEvents.sort((a, b) => a.date - b.date);
 
-    const currency = currencyMap.get(symbol) || baseCurrency;
+    const currency = quote?.currency ? getMajorCurrency(quote.currency) : getMajorCurrency(currencyMap.get(symbol) || baseCurrency);
     const isUS = currency === "USD" || (!symbol.includes(".") && symbol.toUpperCase() === symbol);
 
     // Get reference date from quote or last actual event
@@ -181,8 +187,9 @@ export function calculateDividends(
     const pDate = event.paymentDate || event.payment_date;
     const paymentDateMs = pDate ? pDate * 1000 : exDateMs;
     
-    const currency = currencyMap.get(event.symbol) || baseCurrency;
-    const fxRate = fxRates[currency] || 1.0;
+    const quote = findQuote(event.symbol);
+    const currency = quote?.currency ? getMajorCurrency(quote.currency) : getMajorCurrency(currencyMap.get(event.symbol) || baseCurrency);
+    const fxRate = getFxRate(currency, fxRates) / baseRate;
 
     let trueQuantityAtExDate = 0;
     for (const tx of transactions) {
@@ -203,10 +210,6 @@ export function calculateDividends(
       const totalBase = (event.amount * trueQuantityAtExDate) * fxRate;
       totalAllTime += totalBase;
       totalReceivedDividends += totalBase;
-
-      const quote = Array.isArray(quotes)
-        ? quotes.find((q: any) => q.symbol === event.symbol)
-        : quotes[event.symbol] || Object.values(quotes).find((q: any) => q.symbol === event.symbol);
 
       receivedDividends.push({
         symbol: event.symbol,
@@ -231,10 +234,6 @@ export function calculateDividends(
 
       // Populate upcoming dividends (strictly forward-looking)
       if (paymentDateMs >= nowMs) {
-        const quote = Array.isArray(quotes)
-          ? quotes.find((q: any) => q.symbol === event.symbol)
-          : quotes[event.symbol] || Object.values(quotes).find((q: any) => q.symbol === event.symbol);
-        
         upcomingDividends.push({
           symbol: event.symbol,
           name: quote?.name || event.symbol,
@@ -257,13 +256,11 @@ export function calculateDividends(
   for (const [symbol, currentQty] of currentHoldingsMap.entries()) {
     if (currentQty <= 0) continue;
 
-    const quote = Array.isArray(quotes)
-      ? quotes.find((q: any) => q.symbol === symbol)
-      : quotes[symbol] || Object.values(quotes).find((q: any) => q.symbol === symbol);
+    const quote = findQuote(symbol);
 
     const holding = holdings.find(h => h.symbol === symbol);
-    const currency = currencyMap.get(symbol) || baseCurrency;
-    const fxRate = fxRates[currency] || 1.0;
+    const currency = quote?.currency ? getMajorCurrency(quote.currency) : getMajorCurrency(currencyMap.get(symbol) || baseCurrency);
+    const fxRate = getFxRate(currency, fxRates) / baseRate;
 
     const annualPerShareNative = quote?.dividendRate || quote?.dividend_rate || 0;
 
@@ -272,8 +269,8 @@ export function calculateDividends(
       const forwardBase = forwardNative * fxRate;
       annualIncome += forwardBase;
 
-      const currentValueBase = holding && quote ? (holding.quantity * quote.price) * (fxRates[quote.currency] || 1) : 0;
-      const totalCostBase = holding ? holding.totalCost * (fxRates[holding.currency] || 1) : 0;
+      const currentValueBase = holding && quote ? (holding.quantity * quote.price) * (getFxRate(quote.currency, fxRates) / baseRate) : 0;
+      const totalCostBase = holding ? holding.totalCost * (getFxRate(holding.currency, fxRates) / baseRate) : 0;
 
       const symYield = currentValueBase > 0 ? (forwardBase / currentValueBase) * 100 : 0;
       const symYoc = totalCostBase > 0 ? (forwardBase / totalCostBase) * 100 : 0;
@@ -293,8 +290,10 @@ export function calculateDividends(
     }
   }
 
-  const portfolioYield = portfolioValue > 0 ? (annualIncome / portfolioValue) * 100 : 0;
-  const yieldOnCost = totalCost > 0 ? (annualIncome / totalCost) * 100 : 0;
+  const displayPortfolioValue = portfolioValue / baseRate;
+  const displayTotalCost = totalCost / baseRate;
+  const portfolioYield = displayPortfolioValue > 0 ? (annualIncome / displayPortfolioValue) * 100 : 0;
+  const yieldOnCost = displayTotalCost > 0 ? (annualIncome / displayTotalCost) * 100 : 0;
 
   topPayers.sort((a, b) => b.annualAmount - a.annualAmount);
 

@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Wallet, PieChart, Activity } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { SummaryCard } from "../components/ui/SummaryCard";
-import { CURRENCY_SYMBOLS } from "../services/marketData";
+import { CURRENCY_SYMBOLS, normalizeQuote, getFxRate } from "../services/marketData";
 import { usePortfolioStore } from "../store/usePortfolioStore";
 
 function formatCurrency(value: number, symbol: string): string {
@@ -52,7 +52,7 @@ export function DashboardPage() {
   }, [portfolioHistory, timeRange]);
 
   const baseSymbol = CURRENCY_SYMBOLS[baseCurrency] ?? baseCurrency;
-  const baseRate = fxRates[baseCurrency] ?? 1.0;
+  const baseRate = getFxRate(baseCurrency, fxRates) || 1.0;
   const displayPortfolioValue = portfolioValue / baseRate;
   const displayTotalCost = totalCost / baseRate;
   const unrealizedPL = displayPortfolioValue - displayTotalCost;
@@ -60,12 +60,12 @@ export function DashboardPage() {
 
   const { weightedDailyChange, dailyChangeValue } = (() => {
     if (!holdings.length || !quotes.length) return { weightedDailyChange: 0, dailyChangeValue: 0 };
-    const priceMap = new Map(quotes.map(q => [q.symbol, q]));
+    const priceMap = new Map(quotes.map(q => [q.symbol, normalizeQuote(q)]));
     let totalW = 0, weightedSum = 0, totalChangeValue = 0;
     for (const h of holdings) {
       const q = priceMap.get(h.symbol);
       if (q) {
-        const rate = fxRates[q.currency] ?? 1.0;
+        const rate = getFxRate(q.currency, fxRates);
         const v = h.quantity * q.price * rate;
         weightedSum += q.change_percent * v;
         totalW += v;
