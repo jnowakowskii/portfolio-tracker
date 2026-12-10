@@ -33,13 +33,40 @@ const panelHeader: React.CSSProperties = {
   borderBottom: "1px solid var(--border-primary)",
 };
 
+const openPlGridStyle: React.CSSProperties = {
+  gridTemplateColumns: "minmax(0, 2.5fr) minmax(0, 1.7fr) minmax(0, 1.9fr) minmax(0, 1.9fr) minmax(0, 2fr)",
+};
+
+function formatAmount(value: number): string {
+  return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatSignedCurrency(value: number, symbol: string): string {
+  const clean = Math.abs(value) < 0.005 ? 0 : value;
+  const prefix = clean > 0 ? "+" : clean < 0 ? "-" : "";
+  return `${prefix}${formatAmount(Math.abs(clean))} ${symbol}`;
+}
+
+function formatSignedPercent(value: number): string {
+  const clean = Math.abs(value) < 0.005 ? 0 : value;
+  const prefix = clean > 0 ? "+" : clean < 0 ? "-" : "";
+  return `${prefix}${Math.abs(clean).toFixed(2)}%`;
+}
+
+function getPlColor(value: number): string {
+  const clean = Math.abs(value) < 0.005 ? 0 : value;
+  if (clean > 0) return "var(--color-success)";
+  if (clean < 0) return "var(--color-danger)";
+  return "var(--text-secondary)";
+}
+
 export function AllocationPage() {
   const { holdings, quotes, fxRates, baseCurrency, isPrivacyModeEnabled } = usePortfolioStore();
   const baseSymbol = CURRENCY_SYMBOLS[baseCurrency] ?? baseCurrency;
   const baseRate = fxRates[baseCurrency] ?? 1.0;
   const mask = "*****";
 
-  const { holdingsData, totalValue } = useMemo(() => {
+  const { holdingsData, totalValue, totalCostBase } = useMemo(() => {
     const hData = holdings.map(h => {
       const quote = quotes.find(q => q.symbol === h.symbol);
       let valueBase = 0;
@@ -47,6 +74,12 @@ export function AllocationPage() {
         const vPln = h.quantity * quote.price * (fxRates[quote.currency] ?? 1.0);
         valueBase = vPln / baseRate;
       }
+      const cPln = h.totalCost * (fxRates[h.currency] ?? 1.0);
+      const costBase = cPln / baseRate;
+      const avgCostBase = h.quantity > 0 ? costBase / h.quantity : 0;
+      const plBase = valueBase - costBase;
+      const plPercent = costBase > 0 ? (plBase / costBase) * 100 : 0;
+
       return {
         name: h.symbol,
         symbol: h.symbol,
@@ -55,15 +88,23 @@ export function AllocationPage() {
         priceCurrency: quote?.currency || h.currency,
         avgCost: h.quantity > 0 ? h.totalCost / h.quantity : 0,
         costCurrency: h.currency,
+        avgCostBase,
+        totalCostBase: costBase,
+        plBase,
+        plPercent,
         value: valueBase,
         quantity: h.quantity,
       };
     }).filter(d => d.value > 0).sort((a, b) => b.value - a.value);
 
     const tValue = hData.reduce((sum, d) => sum + d.value, 0);
+    const tCost = hData.reduce((sum, d) => sum + d.totalCostBase, 0);
 
-    return { holdingsData: hData, totalValue: tValue };
+    return { holdingsData: hData, totalValue: tValue, totalCostBase: tCost };
   }, [holdings, quotes, fxRates, baseCurrency, baseRate]);
+
+  const totalPlBase = totalValue - totalCostBase;
+  const totalPlPercent = totalCostBase > 0 ? (totalPlBase / totalCostBase) * 100 : 0;
 
   if (holdings.length === 0) {
     return (
@@ -238,6 +279,153 @@ export function AllocationPage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </div>
+
+        <div className="w-full lg:w-2/3" style={panel}>
+          <div style={panelHeader}>
+            <span className="text-sm font-semibold uppercase tracking-widest" style={{ color: "var(--text-tertiary)" }}>
+              Open Positions P/L
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <div className="min-w-[640px] flex flex-col">
+              <div
+                className="grid gap-3 px-6 py-3 border-b border-[var(--border-primary)] text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wider whitespace-nowrap"
+                style={openPlGridStyle}
+              >
+                <div>Name / ticker</div>
+                <div className="text-right">Avg Price</div>
+                <div className="text-right">Total Cost</div>
+                <div className="text-right">Market Value</div>
+                <div className="text-right">Profit / Loss</div>
+              </div>
+
+              <div className="flex flex-col">
+                {holdingsData.map((item) => {
+                  const avgStr = formatAmount(item.avgCostBase);
+                  const costStr = formatAmount(item.totalCostBase);
+                  const valStr = formatAmount(item.value);
+                  const plValueStr = formatSignedCurrency(item.plBase, baseSymbol);
+                  const plPctStr = formatSignedPercent(item.plPercent);
+                  const plColor = getPlColor(item.plBase);
+
+                  return (
+                    <div
+                      key={`pl-${item.symbol}`}
+                      className="grid gap-3 px-6 py-4 border-b border-[var(--border-primary)] items-center hover:bg-[var(--border-primary)] transition-colors"
+                      style={openPlGridStyle}
+                    >
+                      <div className="flex flex-col overflow-hidden">
+                        <span className="text-sm font-medium text-[var(--text-secondary)] truncate" title={item.stockName}>
+                          {item.stockName}
+                        </span>
+                        <span className="text-xs text-[var(--text-tertiary)] mt-0.5 truncate">
+                          {item.symbol}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-end overflow-hidden">
+                        <span
+                          className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
+                          title={isPrivacyModeEnabled ? undefined : `${avgStr} ${baseSymbol}`}
+                        >
+                          {isPrivacyModeEnabled ? mask : avgStr} {baseSymbol}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-end overflow-hidden">
+                        <span
+                          className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
+                          title={isPrivacyModeEnabled ? undefined : `${costStr} ${baseSymbol}`}
+                        >
+                          {isPrivacyModeEnabled ? mask : costStr} {baseSymbol}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-end overflow-hidden">
+                        <span
+                          className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
+                          title={isPrivacyModeEnabled ? undefined : `${valStr} ${baseSymbol}`}
+                        >
+                          {isPrivacyModeEnabled ? mask : valStr} {baseSymbol}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-end overflow-hidden">
+                        <span
+                          className="text-sm font-mono font-medium truncate w-full text-right"
+                          style={{ color: plColor }}
+                          title={isPrivacyModeEnabled ? undefined : plValueStr}
+                        >
+                          {isPrivacyModeEnabled ? `${mask} ${baseSymbol}` : plValueStr}
+                        </span>
+                        <span
+                          className="text-xs font-mono mt-0.5 truncate w-full text-right"
+                          style={{ color: plColor }}
+                        >
+                          {plPctStr}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div
+                className="grid gap-3 px-6 py-4 items-center"
+                style={{ ...openPlGridStyle, background: "var(--bg-hover)" }}
+              >
+                <div className="flex flex-col overflow-hidden">
+                  <span className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--text-primary)" }}>
+                    Total
+                  </span>
+                  <span className="text-xs text-[var(--text-tertiary)] mt-0.5">
+                    {holdingsData.length} {holdingsData.length === 1 ? "position" : "positions"}
+                  </span>
+                </div>
+
+                <div className="flex flex-col items-end overflow-hidden">
+                  <span className="text-sm font-mono text-[var(--text-tertiary)] text-right">—</span>
+                </div>
+
+                <div className="flex flex-col items-end overflow-hidden">
+                  <span
+                    className="text-sm font-mono font-semibold truncate w-full text-right"
+                    style={{ color: "var(--text-primary)" }}
+                    title={isPrivacyModeEnabled ? undefined : `${formatAmount(totalCostBase)} ${baseSymbol}`}
+                  >
+                    {isPrivacyModeEnabled ? mask : formatAmount(totalCostBase)} {baseSymbol}
+                  </span>
+                </div>
+
+                <div className="flex flex-col items-end overflow-hidden">
+                  <span
+                    className="text-sm font-mono font-semibold truncate w-full text-right"
+                    style={{ color: "var(--text-primary)" }}
+                    title={isPrivacyModeEnabled ? undefined : `${formatAmount(totalValue)} ${baseSymbol}`}
+                  >
+                    {isPrivacyModeEnabled ? mask : formatAmount(totalValue)} {baseSymbol}
+                  </span>
+                </div>
+
+                <div className="flex flex-col items-end overflow-hidden">
+                  <span
+                    className="text-sm font-mono font-semibold truncate w-full text-right"
+                    style={{ color: getPlColor(totalPlBase) }}
+                    title={isPrivacyModeEnabled ? undefined : formatSignedCurrency(totalPlBase, baseSymbol)}
+                  >
+                    {isPrivacyModeEnabled ? `${mask} ${baseSymbol}` : formatSignedCurrency(totalPlBase, baseSymbol)}
+                  </span>
+                  <span
+                    className="text-xs font-mono font-medium mt-0.5 truncate w-full text-right"
+                    style={{ color: getPlColor(totalPlBase) }}
+                  >
+                    {formatSignedPercent(totalPlPercent)}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
