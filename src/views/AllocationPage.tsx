@@ -292,8 +292,11 @@ export function AllocationPage() {
           <div className="overflow-x-auto">
             <div className="min-w-[640px] flex flex-col">
               <div
-                className="grid gap-3 px-6 py-3 border-b border-[var(--border-primary)] text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wider whitespace-nowrap"
-                style={openPlGridStyle}
+                className="grid gap-3 px-6 py-3 border-b border-[var(--border-primary)] text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wider whitespace-nowrap shrink-0"
+                style={{
+                  ...openPlGridStyle,
+                  paddingRight: holdingsData.length > 4 ? "calc(1.5rem + 12px)" : undefined,
+                }}
               >
                 <div>Name / ticker</div>
                 <div className="text-right">Avg Price</div>
@@ -302,7 +305,7 @@ export function AllocationPage() {
                 <div className="text-right">Profit / Loss</div>
               </div>
 
-              <div className="flex flex-col">
+              <div className="flex flex-col max-h-[18rem] overflow-y-auto overflow-x-hidden">
                 {holdingsData.map((item) => {
                   const avgStr = formatAmount(item.avgCostBase);
                   const costStr = formatAmount(item.totalCostBase);
@@ -314,7 +317,7 @@ export function AllocationPage() {
                   return (
                     <div
                       key={`pl-${item.symbol}`}
-                      className="grid gap-3 px-6 py-4 border-b border-[var(--border-primary)] items-center hover:bg-[var(--border-primary)] transition-colors"
+                      className="grid gap-3 px-6 h-[4.5rem] shrink-0 border-b border-[var(--border-primary)] last:border-b-0 items-center hover:bg-[var(--border-primary)] transition-colors"
                       style={openPlGridStyle}
                     >
                       <div className="flex flex-col overflow-hidden">
@@ -374,8 +377,12 @@ export function AllocationPage() {
               </div>
 
               <div
-                className="grid gap-3 px-6 py-4 items-center"
-                style={{ ...openPlGridStyle, background: "var(--bg-hover)" }}
+                className="grid gap-3 px-6 py-4 border-t border-[var(--border-primary)] items-center shrink-0"
+                style={{
+                  ...openPlGridStyle,
+                  background: "var(--bg-hover)",
+                  paddingRight: holdingsData.length > 4 ? "calc(1.5rem + 12px)" : undefined,
+                }}
               >
                 <div className="flex flex-col overflow-hidden">
                   <span className="text-sm font-semibold uppercase tracking-wider" style={{ color: "var(--text-primary)" }}>
