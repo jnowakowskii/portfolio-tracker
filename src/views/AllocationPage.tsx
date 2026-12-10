@@ -66,7 +66,7 @@ export function AllocationPage() {
   const baseRate = fxRates[baseCurrency] ?? 1.0;
   const mask = "*****";
 
-  const { holdingsData, totalValue, totalCostBase } = useMemo(() => {
+  const { holdingsData, currencyData, totalValue, totalCostBase } = useMemo(() => {
     const hData = holdings.map(h => {
       const quote = quotes.find(q => q.symbol === h.symbol);
       let valueBase = 0;
@@ -100,7 +100,16 @@ export function AllocationPage() {
     const tValue = hData.reduce((sum, d) => sum + d.value, 0);
     const tCost = hData.reduce((sum, d) => sum + d.totalCostBase, 0);
 
-    return { holdingsData: hData, totalValue: tValue, totalCostBase: tCost };
+    const currencyMap = new Map<string, number>();
+    for (const item of hData) {
+      const curr = (item.priceCurrency || baseCurrency).toUpperCase();
+      currencyMap.set(curr, (currencyMap.get(curr) ?? 0) + item.value);
+    }
+    const cData = Array.from(currencyMap.entries())
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+
+    return { holdingsData: hData, currencyData: cData, totalValue: tValue, totalCostBase: tCost };
   }, [holdings, quotes, fxRates, baseCurrency, baseRate]);
 
   const totalPlBase = totalValue - totalCostBase;
@@ -283,14 +292,15 @@ export function AllocationPage() {
           </div>
         </div>
 
-        <div className="w-full lg:w-2/3" style={panel}>
-          <div style={panelHeader}>
-            <span className="text-sm font-semibold uppercase tracking-widest" style={{ color: "var(--text-tertiary)" }}>
-              Open Positions P/L
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <div className="min-w-[640px] flex flex-col">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-8" style={panel}>
+            <div style={panelHeader}>
+              <span className="text-sm font-semibold uppercase tracking-widest" style={{ color: "var(--text-tertiary)" }}>
+                Open Positions P/L
+              </span>
+            </div>
+            <div className="overflow-x-auto flex-1 flex flex-col">
+              <div className="min-w-[640px] flex flex-col flex-1">
               <div
                 className="grid gap-3 px-6 py-3 border-b border-[var(--border-primary)] text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wider whitespace-nowrap shrink-0"
                 style={{
@@ -377,7 +387,7 @@ export function AllocationPage() {
               </div>
 
               <div
-                className="grid gap-3 px-6 py-4 border-t border-[var(--border-primary)] items-center shrink-0"
+                className="grid gap-3 px-6 py-4 border-t border-[var(--border-primary)] items-center shrink-0 mt-auto"
                 style={{
                   ...openPlGridStyle,
                   background: "var(--bg-hover)",
@@ -433,6 +443,39 @@ export function AllocationPage() {
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+          </div>
+
+          <div className="lg:col-span-4" style={panel}>
+            <div style={panelHeader}>
+              <span className="text-sm font-semibold uppercase tracking-widest" style={{ color: "var(--text-tertiary)" }}>
+                Currency Exposure
+              </span>
+            </div>
+            <div className="p-6 flex-1 flex flex-col justify-center min-h-[340px] select-none cursor-default" style={{ userSelect: "none", WebkitUserSelect: "none" }}>
+              <ResponsiveContainer width="100%" height={300} className="allocation-chart" style={{ userSelect: "none" }}>
+                <PieChart style={{ userSelect: "none", outline: "none" }}>
+                  <Pie
+                    data={currencyData}
+                    cx="50%"
+                    cy="44%"
+                    innerRadius={62}
+                    outerRadius={95}
+                    paddingAngle={1}
+                    dataKey="value"
+                    stroke="var(--bg-panel)"
+                    strokeWidth={3}
+                    isAnimationActive={false}
+                  >
+                    {currencyData.map((_entry, index) => (
+                      <Cell key={`currency-cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<CustomTooltip />} isAnimationActive={false} />
+                  <Legend content={renderLegend} />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
           </div>
         </div>
