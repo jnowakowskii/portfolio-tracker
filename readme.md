@@ -35,7 +35,7 @@ A minimalistic, local-first desktop portfolio tracker built with Tauri, React, a
 
 ## Download
 
-Prebuilt installers for **Windows**, **macOS**, and **Linux** are available on the [GitHub Releases](https://github.com/jnowakowskii/portfolio-tracker/releases/latest) page.
+Prebuilt installers for **Windows**, **macOS**, and **Linux** are available [here](https://github.com/jnowakowskii/portfolio-tracker/releases/latest) (GitHub Releases).
 
 ---
 
