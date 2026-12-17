@@ -33,6 +33,12 @@ A minimalistic, local-first desktop portfolio tracker built with Tauri, React, a
 - **Desktop & Backend:** Tauri 2, Rust, SQLite (`tauri-plugin-sql`), Yahoo Finance API
 - **Frontend:** React 19, TypeScript, Tailwind CSS v4, Recharts, Zustand, Lucide Icons
 
+## Download
+
+Prebuilt installers for **Windows**, **macOS**, and **Linux** are available on the [GitHub Releases](https://github.com/jnowakowskii/portfolio-tracker/releases/latest) page.
+
+> **Note:** Builds are currently unsigned. On Windows SmartScreen click **More info → Run anyway**; on macOS right-click the app and choose **Open** (or allow it in **System Settings → Privacy & Security**).
+
 ## Getting Started
 
 **Prerequisites:** [Node.js](https://nodejs.org/) and [Rust](https://www.rust-lang.org/tools/install) (Tauri 2 prerequisites).
