@@ -5,15 +5,15 @@ A minimalistic, local-first desktop portfolio tracker built with Tauri, React, a
 <table>
   <tr>
     <td width="67%" rowspan="2" valign="middle">
-      <img src="docs/screenshots/screen1_dash.png" alt="Main Dashboard" width="100%" />
+      <img src="docs/screenshots/screen1_dashboard.png" alt="Main Dashboard" width="100%" />
     </td>
     <td width="33%">
-      <img src="docs/screenshots/screen2_alloc.png" alt="Allocation Tab" width="100%" />
+      <img src="docs/screenshots/screen2_allocation.png" alt="Allocation Tab" width="100%" />
     </td>
   </tr>
   <tr>
     <td width="33%">
-      <img src="docs/screenshots/screen3_div.png" alt="Dividends Tab" width="100%" />
+      <img src="docs/screenshots/screen3_dividends.png" alt="Dividends Tab" width="100%" />
     </td>
   </tr>
 </table>
