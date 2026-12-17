@@ -1,19 +1,18 @@
 # Callisto - Portfolio Tracker
 
+A minimalistic, local-first desktop portfolio tracker built with Tauri, React, and Rust. Track multi-currency stocks and ETFs, allocation, open P/L, dividends, and watchlists using live Yahoo Finance data, with all transactions stored locally in SQLite database.
+
 <table>
   <tr>
-    <td width="35%" valign="top" rowspan="2">
-      <p>A minimalistic, local-first desktop portfolio tracker built with Tauri, React, and Rust. Track multi-currency stocks and ETFs, allocation, open P/L, dividends, and watchlists using live Yahoo Finance data, with all transactions stored locally in SQLite database.</p>
-    </td>
-    <td width="65%" colspan="2">
+    <td width="67%" rowspan="2" valign="middle">
       <img src="docs/screenshots/screen1_dash.png" alt="Main Dashboard" width="100%" />
+    </td>
+    <td width="33%">
+      <img src="docs/screenshots/screen2_alloc.png" alt="Allocation Tab" width="100%" />
     </td>
   </tr>
   <tr>
-    <td width="32.5%">
-      <img src="docs/screenshots/screen2_alloc.png" alt="Allocation Tab" width="100%" />
-    </td>
-    <td width="32.5%">
+    <td width="33%">
       <img src="docs/screenshots/screen3_div.png" alt="Dividends Tab" width="100%" />
     </td>
   </tr>
