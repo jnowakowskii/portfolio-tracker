@@ -37,23 +37,6 @@ A minimalistic, local-first desktop portfolio tracker built with Tauri, React, a
 
 Prebuilt installers for **Windows**, **macOS**, and **Linux** are available on the [GitHub Releases](https://github.com/jnowakowskii/portfolio-tracker/releases/latest) page.
 
-> **Note:** Builds are currently unsigned. On Windows SmartScreen click **More info → Run anyway**; on macOS right-click the app and choose **Open** (or allow it in **System Settings → Privacy & Security**).
-
-## Getting Started
-
-**Prerequisites:** [Node.js](https://nodejs.org/) and [Rust](https://www.rust-lang.org/tools/install) (Tauri 2 prerequisites).
-
-```bash
-# Install dependencies
-npm install
-
-# Run in development mode
-npm run tauri dev
-
-# Build production installer
-npm run tauri build
-```
-
 ---
 
 Author: [Jakub Nowakowski](https://jakubnowakowski.com) · Market data via Yahoo Finance
