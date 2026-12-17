@@ -13,6 +13,34 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+document.addEventListener(
+  "contextmenu",
+  (e) => {
+    e.preventDefault();
+  },
+  true,
+);
+
+document.addEventListener(
+  "mousedown",
+  (e) => {
+    if (e.button === 2) {
+      e.preventDefault();
+    }
+  },
+  true,
+);
+
+document.addEventListener(
+  "auxclick",
+  (e) => {
+    if (e.button === 2) {
+      e.preventDefault();
+    }
+  },
+  true,
+);
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <App />
