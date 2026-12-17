@@ -204,7 +204,7 @@ export function calculateDividends(
     const chartQuantity = trueQuantityAtExDate > 0 ? trueQuantityAtExDate : currentQty;
 
     const eventDate = new Date(paymentDateMs);
-    const dateStr = eventDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    const dateStr = eventDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 
     if (trueQuantityAtExDate > 0 && paymentDateMs <= nowMs) {
       const totalBase = (event.amount * trueQuantityAtExDate) * fxRate;

@@ -125,7 +125,7 @@ function CustomDatePicker({ date, onChange }: { date: string; onChange: (d: stri
               <ChevronLeft size={16} />
             </button>
             <div className="text-sm font-semibold text-white">
-              {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
+              {currentMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' })}
             </div>
             <button onClick={handleNextMonth} className="p-1 rounded-md hover:bg-[var(--border-primary)] text-[var(--text-muted)] hover:text-white transition-colors">
               <ChevronRight size={16} />

@@ -88,7 +88,7 @@ export function HistoryPage({ onEdit }: HistoryPageProps) {
                 <tbody>
                   {transactions.map((tx) => {
                     const dateObj = new Date(tx.date);
-                    const dateStr = dateObj.toLocaleDateString();
+                    const dateStr = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
                     const isBuy = tx.side === "BUY";
                     const sideColor = isBuy ? "var(--color-success)" : "var(--color-danger)";

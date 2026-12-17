@@ -48,7 +48,12 @@ export function DashboardPage() {
         cutoff = new Date(new Date().getFullYear(), 0, 1).getTime();
         break;
     }
-    return portfolioHistory.filter(d => d.timestamp >= cutoff);
+    return portfolioHistory
+      .filter(d => d.timestamp >= cutoff)
+      .map(d => ({
+        ...d,
+        date: new Date(d.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      }));
   }, [portfolioHistory, timeRange]);
 
   const baseSymbol = CURRENCY_SYMBOLS[baseCurrency] ?? baseCurrency;
@@ -244,7 +249,7 @@ export function DashboardPage() {
                           <div className="flex flex-col min-w-0 w-full">
                             <div className="text-sm font-semibold font-mono truncate w-full block" style={{ color: "var(--text-primary)" }}>{displayName}</div>
                             <div className="text-xs mt-0.5" style={{ color: "var(--text-quaternary)" }}>
-                              {new Date(tx.date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                              {new Date(tx.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                             </div>
                           </div>
                         </div>

@@ -31,7 +31,7 @@ export function generatePortfolioHistory(
   for (let i = days - 1; i >= 0; i--) {
     const currentDayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i).getTime();
     const endOfDayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 23, 59, 59, 999).getTime();
-    const dateStr = new Date(currentDayMs).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const dateStr = new Date(currentDayMs).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
     // filter transactions to find the exact holdings owned strictly on or before this specific day
     const holdings = new Map<string, { quantity: number, currency: string }>();
