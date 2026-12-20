@@ -69,7 +69,8 @@ export function SettingsPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const lastFetchMs = apiStats.lastFetchTime ? new Date(apiStats.lastFetchTime).getTime() : 0;
+  const parsedLastFetchMs = apiStats.lastFetchTime ? new Date(apiStats.lastFetchTime).getTime() : 0;
+  const lastFetchMs = Number.isNaN(parsedLastFetchMs) ? 0 : parsedLastFetchMs;
   const cooldownRemaining = Math.max(0, 180000 - (now - lastFetchMs));
   const canRefresh = cooldownRemaining === 0;
 
@@ -96,7 +97,7 @@ export function SettingsPage() {
   const handleForceRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await fetchMarketData();
+      await fetchMarketData(undefined, true);
     } finally {
       setIsRefreshing(false);
     }
