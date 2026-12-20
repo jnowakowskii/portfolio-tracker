@@ -376,6 +376,12 @@ export function WatchlistPage() {
                   const rawQuote = quotes.find((q) => q.symbol === symbol);
                   const quote = rawQuote ? normalizeQuote(rawQuote) : undefined;
                   const stockName = quote?.name || symbol;
+                  const dividendYield =
+                    quote?.yield_percent != null && quote.yield_percent > 0
+                      ? quote.yield_percent
+                      : quote?.dividend_rate != null && quote.dividend_rate > 0 && quote.price > 0
+                        ? (quote.dividend_rate / quote.price) * 100
+                        : null;
 
                   const isDraggingThis = dragState?.fromIndex === index;
                   const isDropTarget = dragState !== null && dragState.overIndex === index && dragState.fromIndex !== index;
@@ -452,7 +458,7 @@ export function WatchlistPage() {
                         {quote?.change_percent != null ? `${quote.change_percent > 0 ? "+" : ""}${quote.change_percent.toFixed(2)}%` : "—"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm" style={{ color: "var(--text-secondary)" }}>
-                        {quote?.dividend_rate ? `${quote.dividend_rate.toFixed(2)}%` : quote?.yield_percent ? `${quote.yield_percent.toFixed(2)}%` : "—"}
+                        {dividendYield != null ? `${dividendYield.toFixed(2)}%` : "—"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm" style={{ color: "var(--text-secondary)" }}>
                         {quote?.pe ? quote.pe.toFixed(2) : "—"}

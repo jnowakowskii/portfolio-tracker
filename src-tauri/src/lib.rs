@@ -98,6 +98,8 @@ struct YahooQuote {
     trailing_pe: Option<f64>,
     #[serde(rename = "dividendYield", default)]
     dividend_yield: Option<f64>,
+    #[serde(rename = "trailingAnnualDividendYield", default)]
+    trailing_annual_dividend_yield: Option<f64>,
 }
 
 // public return types
@@ -379,6 +381,24 @@ async fn fetch_quotes(
                 }
             });
 
+            let yield_percent = q
+                .dividend_yield
+                .filter(|&y| y > 0.0)
+                .or_else(|| {
+                    q.trailing_annual_dividend_yield
+                        .filter(|&y| y > 0.0)
+                        .map(|y| y * 100.0)
+                })
+                .or_else(|| {
+                    normalized_div_rate.and_then(|r| {
+                        if r > 0.0 && normalized_price > 0.0 {
+                            Some((r / normalized_price) * 100.0)
+                        } else {
+                            None
+                        }
+                    })
+                });
+
             MarketQuote {
                 symbol: q.symbol,
                 price: normalized_price,
@@ -387,7 +407,7 @@ async fn fetch_quotes(
                 name: q.short_name,
                 dividend_rate: normalized_div_rate,
                 pe: q.trailing_pe,
-                yield_percent: q.dividend_yield,
+                yield_percent,
             }
         })
         .collect();
