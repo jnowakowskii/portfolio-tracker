@@ -1,6 +1,6 @@
 # Callisto - Portfolio Tracker
 
-A minimalistic, local-first desktop portfolio tracker built with Tauri, React, and Rust. Track multi-currency stocks and ETFs, allocation, open P/L, dividends, and watchlists using live Yahoo Finance data, with all transactions stored locally in SQLite database.
+A minimalistic, local-first desktop portfolio tracker built with Tauri, React, and Rust. Track multi-currency stocks and ETFs, allocation, open P/L, dividends, and watchlists using live Yahoo Finance data, with all transactions stored locally in a SQLite database.
 
 <table>
   <tr>
@@ -30,12 +30,16 @@ A minimalistic, local-first desktop portfolio tracker built with Tauri, React, a
 
 ## Tech Stack
 
-- **Desktop & Backend:** Tauri 2, Rust, SQLite (`tauri-plugin-sql`), Yahoo Finance API
-- **Frontend:** React 19, TypeScript, Tailwind CSS v4, Recharts, Zustand, Lucide Icons
+| Layer | Technologies | Purpose |
+| :--- | :--- | :--- |
+| **Desktop & Backend** | Tauri 2, Rust, `reqwest` | Native desktop shell and Yahoo Finance data fetching |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4 | UI views, themes, and Lucide icons |
+| **State & Charts** | Zustand, Recharts | Client state, portfolio & dividend charts |
+| **Storage** | SQLite (`tauri-plugin-sql`) | Local transaction storage |
 
 ## Download
 
-Prebuilt installers for **Windows**, **macOS**, and **Linux** are available [here](https://github.com/jnowakowskii/portfolio-tracker/releases/latest) (GitHub Releases).
+Prebuilt installers for **Windows**, **macOS**, and **Linux** are available on [GitHub Releases](https://github.com/jnowakowskii/portfolio-tracker/releases/latest).
 
 ---
 
