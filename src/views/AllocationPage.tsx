@@ -288,18 +288,30 @@ export function AllocationPage() {
                       <span className="text-xs text-[var(--text-tertiary)] mt-0.5 truncate">{item.symbol}</span>
                     </div>
                     <div className="col-span-3 flex flex-col items-end overflow-hidden">
-                      <span className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right" title={`${item.price} ${item.priceCurrency}`}>
+                      <span
+                        className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
+                        title={isPrivacyModeEnabled ? undefined : `${item.price} ${item.priceCurrency}`}
+                      >
                         {isPrivacyModeEnabled ? mask : item.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.priceCurrency}
                       </span>
-                      <span className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5 truncate w-full text-right" title={`Avg: ${item.avgCost} ${item.costCurrency}`}>
+                      <span
+                        className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5 truncate w-full text-right"
+                        title={isPrivacyModeEnabled ? undefined : `Avg: ${item.avgCost} ${item.costCurrency}`}
+                      >
                         Avg Cost: {isPrivacyModeEnabled ? mask : item.avgCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.costCurrency}
                       </span>
                     </div>
                     <div className="col-span-3 flex flex-col items-end overflow-hidden">
-                      <span className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right" title={`${item.value} ${baseCurrency}`}>
+                      <span
+                        className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
+                        title={isPrivacyModeEnabled ? undefined : `${item.value} ${baseCurrency}`}
+                      >
                         {isPrivacyModeEnabled ? mask : item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {baseSymbol}
                       </span>
-                      <span className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5 truncate w-full text-right" title={`${item.quantity} shares x ${item.price} ${item.priceCurrency}`}>
+                      <span
+                        className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5 truncate w-full text-right"
+                        title={isPrivacyModeEnabled ? undefined : `${item.quantity} shares x ${item.price} ${item.priceCurrency}`}
+                      >
                         {isPrivacyModeEnabled ? mask : item.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares x {isPrivacyModeEnabled ? mask : item.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.priceCurrency}
                       </span>
                     </div>

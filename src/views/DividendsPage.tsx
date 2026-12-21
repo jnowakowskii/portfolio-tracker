@@ -44,7 +44,7 @@ export function DividendsPage() {
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(val) => `${val}`}
+                  tickFormatter={(val) => (isPrivacyModeEnabled ? mask : `${val}`)}
                 />
                 <Tooltip
                   cursor={{ fill: "var(--border-primary)" }}

@@ -152,7 +152,7 @@ export function DashboardPage() {
                     />
                     <YAxis
                       domain={['auto', 'auto']}
-                      tickFormatter={(value) => yAxisFormatter(value, baseSymbol)}
+                      tickFormatter={(value) => (isPrivacyModeEnabled ? mask : yAxisFormatter(value, baseSymbol))}
                       stroke="var(--text-tertiary)"
                       tick={{ fill: 'var(--text-tertiary)', fontSize: 13 }}
                       tickLine={false}
