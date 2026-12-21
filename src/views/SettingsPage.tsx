@@ -364,7 +364,7 @@ export function SettingsPage() {
                   ) : (
                     apiStats.errors.map((e, i) => (
                       <div key={i} className="flex gap-2 text-xs font-mono leading-snug">
-                        <span style={{ color: "var(--text-quaternary)", shrink: 0 } as React.CSSProperties}>[{formatTime(e.time)}]</span>
+                        <span style={{ color: "var(--text-quaternary)", flexShrink: 0 } as React.CSSProperties}>[{formatTime(e.time)}]</span>
                         <span style={{ color: "var(--color-danger)", wordBreak: "break-all" }}>{e.message}</span>
                       </div>
                     ))

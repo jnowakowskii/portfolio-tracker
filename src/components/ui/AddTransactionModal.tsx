@@ -24,13 +24,13 @@ const inputBase: React.CSSProperties = {
 };
 
 const inputFocus: React.CSSProperties = {
-  border: "1px solid var(--text-quaternary)",
+  border: "1px solid var(--text-muted)",
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--text-tertiary)" }}>
+      <label className="block text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--text-muted)" }}>
         {label}
       </label>
       {children}
@@ -86,7 +86,7 @@ function CustomDatePicker({ date, onChange }: { date: string; onChange: (d: stri
   };
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
-    e.currentTarget.style.border = "1px solid var(--text-quaternary)";
+    e.currentTarget.style.border = "1px solid var(--text-muted)";
   };
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     e.currentTarget.style.border = "1px solid var(--border-primary)";
@@ -97,7 +97,7 @@ function CustomDatePicker({ date, onChange }: { date: string; onChange: (d: stri
 
   return (
     <div className="relative" ref={containerRef}>
-      <CalendarIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-quaternary)", zIndex: 10 }} />
+      <CalendarIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-muted)", zIndex: 10 }} />
       <input
         type="text"
         readOnly
@@ -121,20 +121,20 @@ function CustomDatePicker({ date, onChange }: { date: string; onChange: (d: stri
           }}
         >
           <div className="flex justify-between items-center mb-4">
-            <button onClick={handlePrevMonth} className="p-1 rounded-md hover:bg-[var(--border-primary)] text-[var(--text-muted)] hover:text-white transition-colors">
+            <button onClick={handlePrevMonth} className="p-1 rounded-md hover:bg-[var(--border-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
               <ChevronLeft size={16} />
             </button>
-            <div className="text-sm font-semibold text-white">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
               {currentMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' })}
             </div>
-            <button onClick={handleNextMonth} className="p-1 rounded-md hover:bg-[var(--border-primary)] text-[var(--text-muted)] hover:text-white transition-colors">
+            <button onClick={handleNextMonth} className="p-1 rounded-md hover:bg-[var(--border-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
               <ChevronRight size={16} />
             </button>
           </div>
 
           <div className="grid grid-cols-7 gap-1 mb-2">
             {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => (
-              <div key={d} className="text-center text-xs font-semibold text-[var(--text-quaternary)]">
+              <div key={d} className="text-center text-xs font-semibold text-[var(--text-muted)]">
                 {d}
               </div>
             ))}
@@ -153,10 +153,10 @@ function CustomDatePicker({ date, onChange }: { date: string; onChange: (d: stri
                   key={i}
                   onClick={(e) => { e.preventDefault(); handleSelectDate(day); }}
                   className={`w-8 h-8 flex items-center justify-center rounded-md text-sm transition-colors ${isSelected
-                    ? 'bg-white text-black font-bold'
+                    ? 'bg-[var(--text-primary)] text-[var(--bg-panel)] font-bold'
                     : isToday
-                      ? 'border border-[var(--text-quaternary)] text-white font-medium'
-                      : 'text-[var(--text-muted)] hover:bg-[var(--border-primary)] hover:text-white'
+                      ? 'border border-[var(--text-muted)] text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--border-primary)] hover:text-[var(--text-primary)]'
                     }`}
                 >
                   {day}
@@ -325,9 +325,9 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
           <button
             onClick={onClose}
             className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
-            style={{ color: "var(--text-tertiary)" }}
+            style={{ color: "var(--text-muted)" }}
             onMouseEnter={e => { e.currentTarget.style.background = "var(--border-primary)"; e.currentTarget.style.color = "var(--text-primary)"; }}
-            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-tertiary)"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-muted)"; }}
           >
             <X size={16} />
           </button>
@@ -339,7 +339,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
           {/* symbol field */}
           <Field label="Symbol">
             <div className="relative" ref={searchContainerRef}>
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-quaternary)" }} />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-muted)" }} />
               <input
                 type="text"
                 value={symbol}
@@ -354,7 +354,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                   if (searchResults.length > 0 || isSearching) setShowDropdown(true);
                 }}
                 onBlur={handleBlur}
-                className="placeholder:text-[var(--border-secondary)] uppercase"
+                className="placeholder:text-[var(--text-muted)] uppercase"
                 required
                 autoComplete="off"
               />
@@ -370,7 +370,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                   }}
                 >
                   {isSearching ? (
-                    <div className="p-3 text-sm font-medium" style={{ color: "var(--text-tertiary)", textAlign: "center" }}>Searching...</div>
+                    <div className="p-3 text-sm font-medium" style={{ color: "var(--text-muted)", textAlign: "center" }}>Searching...</div>
                   ) : (
                     <div className="overflow-y-auto">
                       {searchResults.map((res, i) => (
@@ -389,7 +389,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                           <div className="flex items-center justify-between mb-0.5">
                             <span className="font-mono font-bold text-sm" style={{ color: "var(--text-primary)" }}>{res.symbol}</span>
                             {res.exchange && (
-                              <span className="text-xs uppercase flex items-center" style={{ color: "var(--text-tertiary)" }}>
+                              <span className="text-xs uppercase flex items-center" style={{ color: "var(--text-muted)" }}>
                                 {(() => {
                                   const flagCode = getExchangeFlag(res.exchange, res.quoteType);
                                   if (flagCode === "crypto") {
@@ -414,11 +414,11 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                             )}
                           </div>
                           <div className="flex items-center mt-1">
-                            {res.shortname && <div className="text-xs truncate mr-2" style={{ color: "var(--text-muted)" }}>{res.shortname}</div>}
+                            {res.shortname && <div className="text-xs truncate mr-2" style={{ color: "var(--text-secondary)" }}>{res.shortname}</div>}
                             {res.quoteType && (
                               <span
                                 className="ml-auto text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0"
-                                style={{ background: "var(--border-primary)", color: "var(--text-muted)" }}
+                                style={{ background: "var(--border-primary)", color: "var(--text-secondary)" }}
                               >
                                 {res.quoteType === "EQUITY" ? "STOCK" : res.quoteType === "CRYPTOCURRENCY" ? "CRYPTO" : res.quoteType}
                               </span>
@@ -446,7 +446,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                     ? s === "BUY"
                       ? { background: "rgba(16,185,129,0.12)", color: "var(--color-success)", border: "1px solid rgba(16,185,129,0.25)" }
                       : { background: "rgba(244,63,94,0.1)", color: "var(--color-danger)", border: "1px solid rgba(244,63,94,0.2)" }
-                    : { background: "var(--bg-base)", color: "var(--text-quaternary)", border: "1px solid var(--border-primary)" }
+                    : { background: "var(--bg-base)", color: "var(--text-muted)", border: "1px solid var(--border-primary)" }
                   }
                 >
                   {s}
@@ -458,7 +458,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
           {/* currency field */}
           <Field label="Currency">
             <div className="relative">
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-quaternary)" }} />
+              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-muted)" }} />
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as SupportedCurrency)}
@@ -479,26 +479,26 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
           <div className="grid grid-cols-2 gap-4">
             <Field label="Quantity">
               <div className="relative">
-                <Hash size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-quaternary)" }} />
+                <Hash size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-muted)" }} />
                 <input type="number" step="any" value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   placeholder="0.00" style={{ ...inputBase }}
                   onFocus={handleFocus} onBlur={handleBlur}
-                  className="placeholder:text-[var(--border-secondary)]" required
+                  className="placeholder:text-[var(--text-muted)]" required
                 />
               </div>
             </Field>
 
             <Field label={`Price per share (${currencySymbol})`}>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono pointer-events-none" style={{ color: "var(--text-quaternary)" }}>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono pointer-events-none" style={{ color: "var(--text-muted)" }}>
                   {currencySymbol}
                 </span>
                 <input type="number" step="any" value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="0.00" style={{ ...inputBase }}
                   onFocus={handleFocus} onBlur={handleBlur}
-                  className="placeholder:text-[var(--border-secondary)]" required
+                  className="placeholder:text-[var(--text-muted)]" required
                 />
               </div>
             </Field>
@@ -515,9 +515,9 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
               type="button"
               onClick={onClose}
               className="flex-1 py-2.5 rounded-lg text-sm font-medium transition-all"
-              style={{ background: "transparent", border: "1px solid var(--border-primary)", color: "var(--text-muted)" }}
+              style={{ background: "transparent", border: "1px solid var(--border-secondary)", color: "var(--text-secondary)" }}
               onMouseEnter={e => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.color = "var(--text-primary)"; e.currentTarget.style.borderColor = "var(--border-secondary)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-muted)"; e.currentTarget.style.borderColor = "var(--border-primary)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-secondary)"; e.currentTarget.style.borderColor = "var(--border-secondary)"; }}
             >
               Cancel
             </button>

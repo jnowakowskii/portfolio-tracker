@@ -52,9 +52,10 @@ export function DividendsPage() {
                     backgroundColor: "var(--bg-panel)",
                     border: "1px solid var(--border-secondary)",
                     borderRadius: "8px",
-                    color: "#f5f5f5",
+                    color: "var(--text-primary)",
                   }}
-                  itemStyle={{ color: "#f5f5f5" }}
+                  labelStyle={{ color: "var(--text-primary)" }}
+                  itemStyle={{ color: "var(--text-primary)" }}
                   formatter={(value: any) => [
                     isPrivacyModeEnabled
                       ? mask
