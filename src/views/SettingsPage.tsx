@@ -192,7 +192,7 @@ export function SettingsPage() {
               <p className="text-xs mt-1" style={{ color: "var(--text-tertiary)" }}>All portfolio values are displayed in this currency.</p>
             </div>
             <div className="relative">
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-quaternary)" }} />
+              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-muted)" }} />
               <select
                 value={baseCurrency}
                 onChange={(e) => setBaseCurrency(e.target.value as SupportedCurrency)}
@@ -213,7 +213,7 @@ export function SettingsPage() {
               <p className="text-xs mt-1" style={{ color: "var(--text-tertiary)" }}>Choose between dark and light mode.</p>
             </div>
             <div className="relative">
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-quaternary)" }} />
+              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text-muted)" }} />
               <select
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as "dark" | "light")}
@@ -316,7 +316,7 @@ export function SettingsPage() {
             <ChevronDown
               size={16}
               style={{
-                color: "var(--text-quaternary)",
+                color: "var(--text-muted)",
                 transform: diagnosticsOpen ? "rotate(180deg)" : "rotate(0deg)",
                 transition: "transform 0.75s ease",
               }}
@@ -354,17 +354,17 @@ export function SettingsPage() {
 
               {/* error log */}
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "var(--text-quaternary)" }}>Error Log (last 3)</p>
+                <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "var(--text-muted)" }}>Error Log (last 3)</p>
                 <div
                   className="rounded-lg p-3 space-y-1.5 overflow-y-auto"
                   style={{ background: "var(--bg-base)", border: "1px solid var(--border-primary)", maxHeight: "100px", minHeight: "52px" }}
                 >
                   {!apiStats?.errors || apiStats.errors.length === 0 ? (
-                    <p className="text-xs font-mono" style={{ color: "var(--border-secondary)" }}>No errors recorded.</p>
+                    <p className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>No errors recorded.</p>
                   ) : (
                     apiStats.errors.map((e, i) => (
                       <div key={i} className="flex gap-2 text-xs font-mono leading-snug">
-                        <span style={{ color: "var(--text-quaternary)", flexShrink: 0 } as React.CSSProperties}>[{formatTime(e.time)}]</span>
+                        <span style={{ color: "var(--text-muted)", flexShrink: 0 } as React.CSSProperties}>[{formatTime(e.time)}]</span>
                         <span style={{ color: "var(--color-danger)", wordBreak: "break-all" }}>{e.message}</span>
                       </div>
                     ))
@@ -403,8 +403,8 @@ export function SettingsPage() {
 
 
         {/* danger zone */}
-        <div style={{ ...panel, border: "1px solid #2d1515" }}>
-          <div style={{ ...panelHeader, borderBottom: "1px solid #2d1515", background: "var(--color-danger-bg)" }}>
+        <div style={{ ...panel, border: "1px solid var(--color-danger-border)" }}>
+          <div style={{ ...panelHeader, borderBottom: "1px solid var(--color-danger-border)", background: "var(--color-danger-bg)" }}>
             <div className="flex items-center gap-2.5">
               <TriangleAlert size={15} style={{ color: "var(--color-danger)" }} />
               <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--color-danger)" }}>Danger Zone</span>
@@ -421,7 +421,7 @@ export function SettingsPage() {
                   onClick={handleResetClick}
                   className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer active:scale-95"
                   style={{ background: "var(--color-danger-bg)", color: "var(--color-danger)", border: "1px solid var(--color-danger-border)" }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "var(--color-danger-bg)"; }}
+                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(244, 63, 94, 0.16)"; }}
                   onMouseLeave={e => { e.currentTarget.style.background = "var(--color-danger-bg)"; }}
                 >
                   <Trash2 size={14} /> Reset
@@ -481,7 +481,7 @@ export function SettingsPage() {
                     disabled={isResetting}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all cursor-pointer disabled:opacity-50 active:scale-95"
                     style={{ background: "var(--color-danger)" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = "var(--color-danger)")}
+                    onMouseEnter={e => (e.currentTarget.style.background = "#e11d48")}
                     onMouseLeave={e => (e.currentTarget.style.background = "var(--color-danger)")}
                   >
                     <Trash2 size={14} />

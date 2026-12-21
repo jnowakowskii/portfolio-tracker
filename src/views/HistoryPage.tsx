@@ -171,7 +171,7 @@ export function HistoryPage({ onEdit }: HistoryPageProps) {
         >
           <div
             className="w-full max-w-sm rounded-xl overflow-hidden"
-            style={{ background: "var(--bg-panel)", border: "1px solid var(--border-primary)", boxShadow: "0 24px 64px rgba(0,0,0,0.7)" }}
+            style={{ background: "var(--bg-panel)", border: "1px solid var(--border-primary)", boxShadow: "var(--modal-shadow)" }}
           >
             <div className="px-6 py-5" style={{ borderBottom: "1px solid var(--border-primary)" }}>
               <h2 className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>Delete Transaction</h2>
@@ -193,8 +193,8 @@ export function HistoryPage({ onEdit }: HistoryPageProps) {
                 <button
                   onClick={confirmDelete}
                   className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all active:scale-[0.98]"
-                  style={{ background: "var(--color-danger)", color: "var(--text-primary)", border: "1px solid var(--color-danger)" }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "var(--color-danger)"; e.currentTarget.style.borderColor = "var(--color-danger)"; }}
+                  style={{ background: "var(--color-danger)", color: "#ffffff", border: "1px solid var(--color-danger)" }}
+                  onMouseEnter={e => { e.currentTarget.style.background = "#e11d48"; e.currentTarget.style.borderColor = "#e11d48"; }}
                   onMouseLeave={e => { e.currentTarget.style.background = "var(--color-danger)"; e.currentTarget.style.borderColor = "var(--color-danger)"; }}
                 >
                   Delete

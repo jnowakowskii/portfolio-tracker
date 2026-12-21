@@ -98,9 +98,9 @@ export function MainLayout({ children, activeTab, setActiveTab, onAddTransaction
             <button
               onClick={() => appWindow.minimize().catch(e => alert("Minimize error: " + e))}
               className="w-8 h-8 flex items-center justify-center rounded-md transition-colors focus:outline-none cursor-pointer"
-              style={{ color: "var(--text-quaternary)" }}
+              style={{ color: "var(--text-muted)" }}
               onMouseEnter={e => { e.currentTarget.style.background = "var(--border-primary)"; e.currentTarget.style.color = "var(--text-primary)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-quaternary)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-muted)"; }}
               title="Minimize"
             >
               <Minus size={14} strokeWidth={2} />
@@ -108,9 +108,9 @@ export function MainLayout({ children, activeTab, setActiveTab, onAddTransaction
             <button
               onClick={() => appWindow.close().catch(e => alert("Close error: " + e))}
               className="w-8 h-8 flex items-center justify-center rounded-md transition-colors focus:outline-none cursor-pointer"
-              style={{ color: "var(--text-quaternary)" }}
-              onMouseEnter={e => { e.currentTarget.style.background = "var(--color-danger)"; e.currentTarget.style.color = "var(--text-primary)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-quaternary)"; }}
+              style={{ color: "var(--text-muted)" }}
+              onMouseEnter={e => { e.currentTarget.style.background = "var(--color-danger)"; e.currentTarget.style.color = "#ffffff"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text-muted)"; }}
               title="Close"
             >
               <X size={14} strokeWidth={2} />

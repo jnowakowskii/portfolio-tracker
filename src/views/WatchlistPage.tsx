@@ -179,7 +179,7 @@ export function WatchlistPage() {
               <div
                 className="flex items-center w-full pl-10 pr-3 py-2.5 rounded-lg transition-colors cursor-pointer"
                 style={{
-                  background: "var(--bg-primary)",
+                  background: "var(--bg-base)",
                   border: "1px solid var(--border-primary)",
                   color: "var(--text-primary)",
                 }}
@@ -228,7 +228,7 @@ export function WatchlistPage() {
                 placeholder="Add symbol"
                 className="block w-full pl-10 pr-3 py-2.5 rounded-lg text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/50 uppercase"
                 style={{
-                  background: "var(--bg-primary)",
+                  background: "var(--bg-base)",
                   border: "1px solid var(--border-primary)",
                   color: "var(--text-primary)",
                 }}
@@ -331,7 +331,7 @@ export function WatchlistPage() {
 
         <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--border-primary)" }}>
           <table ref={tableRef} className="min-w-full">
-            <thead style={{ background: "var(--bg-primary)" }}>
+            <thead style={{ background: "var(--bg-base)" }}>
               <tr className="border-b border-[var(--border-primary)]">
                 <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-tertiary)" }}>
                   Name / Ticker
@@ -361,7 +361,7 @@ export function WatchlistPage() {
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <Search size={32} style={{ color: "var(--border-secondary)" }} className="mb-2" />
+                      <Search size={32} style={{ color: "var(--text-muted)" }} className="mb-2" />
                       <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>
                         Your watchlist is empty
                       </span>
@@ -391,9 +391,9 @@ export function WatchlistPage() {
                     <tr
                       key={symbol}
                       data-watchlist-index={index}
-                      className={`transition-colors group hover:bg-black/5 dark:hover:bg-white/5 border-b border-[var(--border-primary)] last:border-0 ${
+                      className={`transition-colors group hover:bg-[var(--bg-hover)] border-b border-[var(--border-primary)] last:border-0 ${
                         isDraggingThis
-                          ? "opacity-35 bg-[var(--bg-primary)]"
+                          ? "opacity-35 bg-[var(--bg-base)]"
                           : isDropTarget
                           ? isMovingUp
                             ? "bg-blue-500/10 shadow-[inset_0_2px_0_0_#3b82f6]"
@@ -454,7 +454,17 @@ export function WatchlistPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-mono" style={{ color: "var(--text-primary)" }}>
                         {quote?.price != null ? `${quote.price.toFixed(2)} ${quote.currency || ""}` : "—"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium" style={{ color: quote && quote.change_percent >= 0 ? "var(--color-success)" : "var(--color-danger)" }}>
+                      <td
+                        className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"
+                        style={{
+                          color:
+                            quote?.change_percent == null
+                              ? "var(--text-muted)"
+                              : quote.change_percent >= 0
+                                ? "var(--color-success)"
+                                : "var(--color-danger)",
+                        }}
+                      >
                         {quote?.change_percent != null ? `${quote.change_percent > 0 ? "+" : ""}${quote.change_percent.toFixed(2)}%` : "—"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm" style={{ color: "var(--text-secondary)" }}>
@@ -534,7 +544,7 @@ export function WatchlistPage() {
         >
           <div
             className="w-full max-w-sm rounded-xl overflow-hidden"
-            style={{ background: "var(--bg-panel)", border: "1px solid var(--border-primary)", boxShadow: "0 24px 64px rgba(0,0,0,0.7)" }}
+            style={{ background: "var(--bg-panel)", border: "1px solid var(--border-primary)", boxShadow: "var(--modal-shadow)" }}
           >
             <div className="px-6 py-5" style={{ borderBottom: "1px solid var(--border-primary)" }}>
               <h2 className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>Remove Symbol</h2>
@@ -559,8 +569,8 @@ export function WatchlistPage() {
                     setDeleteTargetSymbol(null);
                   }}
                   className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all active:scale-[0.98]"
-                  style={{ background: "var(--color-danger)", color: "var(--text-primary)", border: "1px solid var(--color-danger)" }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "var(--color-danger)"; e.currentTarget.style.borderColor = "var(--color-danger)"; }}
+                  style={{ background: "var(--color-danger)", color: "#ffffff", border: "1px solid var(--color-danger)" }}
+                  onMouseEnter={e => { e.currentTarget.style.background = "#e11d48"; e.currentTarget.style.borderColor = "#e11d48"; }}
                   onMouseLeave={e => { e.currentTarget.style.background = "var(--color-danger)"; e.currentTarget.style.borderColor = "var(--color-danger)"; }}
                 >
                   Remove

@@ -177,7 +177,7 @@ export function DashboardPage() {
                 </ResponsiveContainer>
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <span className="text-sm" style={{ color: "var(--border-secondary)" }}>
+                  <span className="text-sm" style={{ color: "var(--text-muted)" }}>
                     No historical data available
                   </span>
                 </div>
@@ -201,7 +201,7 @@ export function DashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--text-tertiary)" }}>
                 Recent Transactions
               </span>
-              <span className="text-xs font-mono" style={{ color: "var(--text-quaternary)" }}>
+              <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
                 {transactions.length} entries
               </span>
             </div>
@@ -214,13 +214,13 @@ export function DashboardPage() {
                     className="w-12 h-12 rounded-xl flex items-center justify-center"
                     style={{ background: "var(--border-primary)" }}
                   >
-                    <Activity size={22} style={{ color: "var(--text-quaternary)" }} />
+                    <Activity size={22} style={{ color: "var(--text-muted)" }} />
                   </div>
                   <p className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>No transactions yet</p>
-                  <p className="text-xs" style={{ color: "var(--border-secondary)" }}>Use "Add Transaction" to get started</p>
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>Use "Add Transaction" to get started</p>
                 </div>
               ) : (
-                <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+                <div>
                   {transactions.map((tx) => {
                     const sym = CURRENCY_SYMBOLS[tx.currency] || tx.currency;
                     const isBuy = tx.side === "BUY";
@@ -230,8 +230,7 @@ export function DashboardPage() {
                     return (
                       <div
                         key={tx.id}
-                        className="flex items-center justify-between px-6 py-5 transition-colors shrink-0"
-                        style={{ borderBottom: "1px solid var(--border-primary)" }}
+                        className="flex items-center justify-between px-6 py-5 transition-colors shrink-0 border-b border-[var(--border-primary)] last:border-b-0"
                         onMouseEnter={e => (e.currentTarget.style.background = "var(--bg-hover)")}
                         onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                       >
@@ -248,7 +247,7 @@ export function DashboardPage() {
                           </div>
                           <div className="flex flex-col min-w-0 w-full">
                             <div className="text-sm font-semibold font-mono truncate w-full block" style={{ color: "var(--text-primary)" }}>{displayName}</div>
-                            <div className="text-xs mt-0.5" style={{ color: "var(--text-quaternary)" }}>
+                            <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
                               {new Date(tx.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                             </div>
                           </div>
@@ -259,7 +258,7 @@ export function DashboardPage() {
                           <div className="text-sm font-semibold font-mono" style={{ color: "var(--text-primary)" }}>
                             {isPrivacyModeEnabled ? mask : `${sym}${tx.price.toFixed(2)}`}
                           </div>
-                          <div className="text-xs mt-0.5" style={{ color: "var(--text-quaternary)" }}>
+                          <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
                             x{isPrivacyModeEnabled ? mask : tx.quantity} shares
                           </div>
                         </div>
