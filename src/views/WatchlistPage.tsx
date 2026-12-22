@@ -391,15 +391,14 @@ export function WatchlistPage() {
                     <tr
                       key={symbol}
                       data-watchlist-index={index}
-                      className={`transition-colors group hover:bg-[var(--bg-hover)] border-b border-[var(--border-primary)] last:border-0 ${
-                        isDraggingThis
-                          ? "opacity-35 bg-[var(--bg-base)]"
-                          : isDropTarget
+                      className={`transition-colors group hover:bg-[var(--bg-hover)] border-b border-[var(--border-primary)] last:border-0 ${isDraggingThis
+                        ? "opacity-35 bg-[var(--bg-base)]"
+                        : isDropTarget
                           ? isMovingUp
                             ? "bg-blue-500/10 shadow-[inset_0_2px_0_0_#3b82f6]"
                             : "bg-blue-500/10 shadow-[inset_0_-2px_0_0_#3b82f6]"
                           : ""
-                      }`}
+                        }`}
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">

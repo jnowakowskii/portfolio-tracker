@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import Database from "@tauri-apps/plugin-sql";
 import { X, Search, Hash, Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, Globe } from "lucide-react";
-import { Transaction, SUPPORTED_CURRENCIES, CURRENCY_SYMBOLS, type SupportedCurrency, SymbolSearchResult, searchSymbols, getExchangeFlag } from "../../services/marketData";
+import { Transaction, SUPPORTED_CURRENCIES, CURRENCY_SYMBOLS, type SupportedCurrency, SymbolSearchResult, searchSymbols, getExchangeFlag, getMajorCurrency } from "../../services/marketData";
 import { usePortfolioStore } from "../../store/usePortfolioStore";
 
 interface AddTransactionModalProps {
@@ -172,6 +172,26 @@ function CustomDatePicker({ date, onChange }: { date: string; onChange: (d: stri
 
 
 
+const EUROZONE_FLAGS = new Set(["eu", "de", "fr", "nl", "be", "pt", "es", "it", "at", "fi", "ie", "gr"]);
+
+function inferCurrencyFromSearchResult(res: SymbolSearchResult): SupportedCurrency | null {
+  const sym = res.symbol.trim().toUpperCase();
+  if (sym.endsWith(".WA")) return "PLN";
+  if (sym.endsWith(".L")) return "GBP";
+  if (/\.(DE|PA|AS|MI|MC|BR|LS|VI|HE|IR)$/.test(sym)) return "EUR";
+  if (sym.endsWith("-USD")) return "USD";
+  if (sym.endsWith("-EUR")) return "EUR";
+  if (sym.endsWith("-GBP")) return "GBP";
+  if (sym.endsWith("-PLN")) return "PLN";
+
+  const flag = getExchangeFlag(res.exchange, res.quoteType);
+  if (flag === "pl") return "PLN";
+  if (flag === "us") return "USD";
+  if (flag === "gb") return "GBP";
+  if (EUROZONE_FLAGS.has(flag)) return "EUR";
+  return null;
+}
+
 export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol }: AddTransactionModalProps) {
   const [symbol, setSymbol] = useState("");
   const [side, setSide] = useState("BUY");
@@ -186,6 +206,7 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const initialLoadRef = useRef(false);
   const selectedFromDropdownRef = useRef(false);
+  const exactSymbolRef = useRef<string | null>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -237,7 +258,10 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
         // strip suffix from symbol for pln
         let displaySymbol = editData.symbol;
         if (editData.currency === "PLN" && displaySymbol.endsWith(".WA")) {
-          displaySymbol = displaySymbol.replace(".WA", "");
+          displaySymbol = displaySymbol.slice(0, -3);
+          exactSymbolRef.current = null;
+        } else {
+          exactSymbolRef.current = editData.symbol.trim().toUpperCase();
         }
         setSymbol(displaySymbol);
         setSide(editData.side);
@@ -246,7 +270,28 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
         setCurrency(editData.currency as SupportedCurrency);
         setDate(editData.date.split('T')[0]);
       } else {
-        setSymbol(prefilledSymbol || ""); setSide("BUY"); setQuantity(""); setPrice(""); setCurrency("PLN");
+        const store = usePortfolioStore.getState();
+        const normalizedPrefill = prefilledSymbol?.trim().toUpperCase() || "";
+        let defaultCurrency: SupportedCurrency = store.baseCurrency;
+
+        if (normalizedPrefill) {
+          const existingQuote = store.quotes.find(
+            (q) => q.symbol.toUpperCase() === normalizedPrefill
+          );
+          if (existingQuote?.currency) {
+            const major = getMajorCurrency(existingQuote.currency);
+            if ((SUPPORTED_CURRENCIES as readonly string[]).includes(major)) {
+              defaultCurrency = major as SupportedCurrency;
+            }
+          }
+        }
+
+        exactSymbolRef.current = normalizedPrefill || null;
+        setSymbol(prefilledSymbol || "");
+        setSide("BUY");
+        setQuantity("");
+        setPrice("");
+        setCurrency(defaultCurrency);
         setDate(new Date().toISOString().split('T')[0]);
       }
     }
@@ -261,9 +306,20 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
       const qtyNum = parseFloat(quantity);
       const priceNum = parseFloat(price);
 
-      // append suffix for polish stocks
+      // append suffix only for manually typed Polish shorthand tickers
       let finalSymbol = symbol.trim().toUpperCase();
-      if (currency === "PLN" && !finalSymbol.includes(".")) {
+      const isExactKnownSymbol =
+        exactSymbolRef.current === finalSymbol ||
+        usePortfolioStore.getState().quotes.some(
+          (q) => q.symbol.toUpperCase() === finalSymbol
+        );
+
+      if (
+        currency === "PLN" &&
+        !isExactKnownSymbol &&
+        !finalSymbol.includes(".") &&
+        !finalSymbol.includes("-")
+      ) {
         finalSymbol += ".WA";
       }
 
@@ -344,8 +400,12 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                 type="text"
                 value={symbol}
                 onChange={(e) => {
-                  setSymbol(e.target.value.toUpperCase());
+                  const val = e.target.value.toUpperCase();
+                  setSymbol(val);
                   selectedFromDropdownRef.current = false;
+                  if (exactSymbolRef.current && val.trim() !== exactSymbolRef.current) {
+                    exactSymbolRef.current = null;
+                  }
                 }}
                 placeholder="TICKER"
                 style={{ ...inputBase }}
@@ -377,9 +437,15 @@ export function AddTransactionModal({ isOpen, onClose, editData, prefilledSymbol
                         <div
                           key={`${res.symbol}-${i}`}
                           onClick={() => {
-                            setSymbol(res.symbol);
+                            const sym = res.symbol.trim().toUpperCase();
+                            setSymbol(sym);
+                            exactSymbolRef.current = sym;
                             selectedFromDropdownRef.current = true;
                             setShowDropdown(false);
+                            const inferredCurrency = inferCurrencyFromSearchResult(res);
+                            if (inferredCurrency) {
+                              setCurrency(inferredCurrency);
+                            }
                           }}
                           className="px-3 py-2 cursor-pointer transition-colors"
                           style={{ borderBottom: i < searchResults.length - 1 ? "1px solid var(--border-primary)" : "none" }}
