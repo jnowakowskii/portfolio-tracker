@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Transaction } from "../services/marketData";
+import { Transaction, formatCurrencyNumber } from "../services/marketData";
 import { Pencil, Trash2 } from "lucide-react";
 
 import { usePortfolioStore } from "../store/usePortfolioStore";
@@ -115,7 +115,7 @@ export function HistoryPage({ onEdit }: HistoryPageProps) {
                           {isPrivacyModeEnabled ? mask : tx.quantity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
                         </td>
                         <td style={{ ...tableCellStyle, fontFamily: "monospace" }}>
-                          {isPrivacyModeEnabled ? mask : tx.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
+                          {isPrivacyModeEnabled ? mask : formatCurrencyNumber(tx.price, tx.currency, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
                         </td>
                         <td style={tableCellStyle}>{tx.currency}</td>
                         <td style={{ ...tableCellStyle, textAlign: "right" }}>

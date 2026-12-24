@@ -8,6 +8,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { usePortfolioStore } from "../store/usePortfolioStore";
+import { formatCurrencyNumber } from "../services/marketData";
 
 export function DividendsPage() {
   const { monthlyDividends, dividendStats, topPayers, upcomingDividends, receivedDividends, totalReceivedDividends, baseCurrency, isPrivacyModeEnabled } = usePortfolioStore();
@@ -44,7 +45,7 @@ export function DividendsPage() {
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(val) => (isPrivacyModeEnabled ? mask : `${val}`)}
+                  tickFormatter={(val) => (isPrivacyModeEnabled ? mask : formatCurrencyNumber(Number(val), baseCurrency, { maximumFractionDigits: 2 }))}
                 />
                 <Tooltip
                   cursor={{ fill: "var(--border-primary)" }}
@@ -59,10 +60,7 @@ export function DividendsPage() {
                   formatter={(value: any) => [
                     isPrivacyModeEnabled
                       ? mask
-                      : `${Number(value).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })} ${baseCurrency}`,
+                      : `${formatCurrencyNumber(Number(value), baseCurrency)} ${baseCurrency}`,
                     "Income"
                   ]}
                 />
@@ -79,10 +77,7 @@ export function DividendsPage() {
           <div>
             <p className="text-sm font-medium mb-1" style={{ color: "var(--text-muted)" }}>Annual Income</p>
             <p className="text-3xl font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
-              {isPrivacyModeEnabled ? mask : dividendStats.annualIncome.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })} <span className="text-2xl font-medium" style={{ color: "var(--text-muted)" }}>{baseCurrency}</span>
+              {isPrivacyModeEnabled ? mask : formatCurrencyNumber(dividendStats.annualIncome, baseCurrency)} <span className="text-2xl font-medium" style={{ color: "var(--text-muted)" }}>{baseCurrency}</span>
             </p>
           </div>
 
@@ -91,19 +86,13 @@ export function DividendsPage() {
             <div>
               <p className="text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>Monthly</p>
               <p className="text-2xl font-semibold tracking-tight" style={{ color: "var(--text-secondary)" }}>
-                {isPrivacyModeEnabled ? mask : (dividendStats.annualIncome / 12).toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })} <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>{baseCurrency}</span>
+                {isPrivacyModeEnabled ? mask : formatCurrencyNumber(dividendStats.annualIncome / 12, baseCurrency)} <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>{baseCurrency}</span>
               </p>
             </div>
             <div>
               <p className="text-xs font-medium mb-1" style={{ color: "var(--text-muted)" }}>Daily</p>
               <p className="text-2xl font-semibold tracking-tight" style={{ color: "var(--text-secondary)" }}>
-                {isPrivacyModeEnabled ? mask : (dividendStats.annualIncome / 365).toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })} <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>{baseCurrency}</span>
+                {isPrivacyModeEnabled ? mask : formatCurrencyNumber(dividendStats.annualIncome / 365, baseCurrency)} <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>{baseCurrency}</span>
               </p>
             </div>
           </div>
@@ -146,12 +135,12 @@ export function DividendsPage() {
                     <span className="font-medium" style={{ color: "var(--text-primary)" }}>{payer.symbol}</span>
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>{payer.name}</span>
                     <span className="text-xs mt-0.5" style={{ color: "var(--text-tertiary)" }}>
-                      {isPrivacyModeEnabled ? mask : payer.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares x {payer.dividendPerShare.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} {payer.currency}
+                      {isPrivacyModeEnabled ? mask : payer.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares x {formatCurrencyNumber(payer.dividendPerShare, payer.currency, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} {payer.currency}
                     </span>
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                      {isPrivacyModeEnabled ? mask : payer.annualAmountNative.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {payer.currency}
+                      {isPrivacyModeEnabled ? mask : formatCurrencyNumber(payer.annualAmountNative, payer.currency)} {payer.currency}
                     </span>
                     <div className="flex space-x-2 text-xs" style={{ color: "var(--text-tertiary)" }}>
                       <span>Yield: {payer.yield.toFixed(2)}%</span>
@@ -172,7 +161,7 @@ export function DividendsPage() {
             <div className="text-right">
               <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>Total</span>
               <p className="text-lg font-semibold tracking-tight leading-none" style={{ color: "var(--text-secondary)" }}>
-                {isPrivacyModeEnabled ? mask : totalReceivedDividends.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>{baseCurrency}</span>
+                {isPrivacyModeEnabled ? mask : formatCurrencyNumber(totalReceivedDividends, baseCurrency)} <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>{baseCurrency}</span>
               </p>
             </div>
           </div>
@@ -190,11 +179,11 @@ export function DividendsPage() {
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="font-semibold text-[color:var(--color-success)]">
-                      {isPrivacyModeEnabled ? mask : `+${div.totalNative.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${div.currency}`}
+                      {isPrivacyModeEnabled ? mask : `+${formatCurrencyNumber(div.totalNative, div.currency)} ${div.currency}`}
                     </span>
                     {div.currency !== baseCurrency && (
                       <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
-                        {isPrivacyModeEnabled ? mask : `≈ ${div.totalBase.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${baseCurrency}`}
+                        {isPrivacyModeEnabled ? mask : `≈ ${formatCurrencyNumber(div.totalBase, baseCurrency)} ${baseCurrency}`}
                       </span>
                     )}
                   </div>
@@ -221,11 +210,11 @@ export function DividendsPage() {
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                      {isPrivacyModeEnabled ? mask : `+${div.totalNative.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${div.currency}`}
+                      {isPrivacyModeEnabled ? mask : `+${formatCurrencyNumber(div.totalNative, div.currency)} ${div.currency}`}
                     </span>
                     {div.currency !== baseCurrency && (
                       <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>
-                        {isPrivacyModeEnabled ? mask : `≈ ${div.totalBase.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${baseCurrency}`}
+                        {isPrivacyModeEnabled ? mask : `≈ ${formatCurrencyNumber(div.totalBase, baseCurrency)} ${baseCurrency}`}
                       </span>
                     )}
                   </div>

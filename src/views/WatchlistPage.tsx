@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Plus, Trash2, Search, Globe, X, PlusCircle, GripVertical, ChevronUp, ChevronDown } from "lucide-react";
 import { usePortfolioStore } from "../store/usePortfolioStore";
-import { searchSymbols, getExchangeFlag, normalizeQuote, type SymbolSearchResult } from "../services/marketData";
+import { searchSymbols, getExchangeFlag, normalizeQuote, formatCurrencyNumber, type SymbolSearchResult } from "../services/marketData";
 import { AddTransactionModal } from "../components/ui/AddTransactionModal";
 import { LineChart, Line, ResponsiveContainer, YAxis } from "recharts";
 
@@ -451,7 +451,7 @@ export function WatchlistPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-mono" style={{ color: "var(--text-primary)" }}>
-                        {quote?.price != null ? `${quote.price.toFixed(2)} ${quote.currency || ""}` : "—"}
+                        {quote?.price != null ? `${formatCurrencyNumber(quote.price, quote.currency)} ${quote.currency || ""}` : "—"}
                       </td>
                       <td
                         className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"

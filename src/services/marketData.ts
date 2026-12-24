@@ -166,6 +166,23 @@ export function getMajorCurrency(currency: string): string {
   return SUB_UNIT_CURRENCIES[currency]?.major ?? currency.toUpperCase();
 }
 
+const DOT_DECIMAL_CURRENCIES = new Set([
+  "USD", "GBP", "CAD", "AUD", "NZD", "HKD", "SGD", "JPY", "CNY", "KRW", "INR", "MXN", "TWD",
+]);
+
+export function getCurrencyLocale(currency?: string): string {
+  const major = currency ? getMajorCurrency(currency) : "";
+  return DOT_DECIMAL_CURRENCIES.has(major) ? "en-US" : "pl-PL";
+}
+
+export function formatCurrencyNumber(
+  value: number,
+  currency?: string,
+  options: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+): string {
+  return value.toLocaleString(getCurrencyLocale(currency), options);
+}
+
 export function getFxRate(currency: string, fxRates: FxRates): number {
   const sub = SUB_UNIT_CURRENCIES[currency];
   if (sub) {

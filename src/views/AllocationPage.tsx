@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { PieChart as PieChartIcon } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { CURRENCY_SYMBOLS, normalizeQuote, getFxRate, getMajorCurrency } from "../services/marketData";
+import { CURRENCY_SYMBOLS, normalizeQuote, getFxRate, getMajorCurrency, formatCurrencyNumber } from "../services/marketData";
 import { usePortfolioStore } from "../store/usePortfolioStore";
 
 const COLORS = [
@@ -44,14 +44,14 @@ const openPlGridStyle: React.CSSProperties = {
   gridTemplateColumns: "minmax(0, 2.5fr) minmax(0, 1.7fr) minmax(0, 1.9fr) minmax(0, 1.9fr) minmax(0, 2fr)",
 };
 
-function formatAmount(value: number): string {
-  return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function formatAmount(value: number, currency?: string): string {
+  return formatCurrencyNumber(value, currency);
 }
 
-function formatSignedCurrency(value: number, symbol: string): string {
+function formatSignedCurrency(value: number, currency: string, symbol: string): string {
   const clean = Math.abs(value) < 0.005 ? 0 : value;
   const prefix = clean > 0 ? "+" : clean < 0 ? "-" : "";
-  return `${prefix}${formatAmount(Math.abs(clean))} ${symbol}`;
+  return `${prefix}${formatAmount(Math.abs(clean), currency)} ${symbol}`;
 }
 
 function formatSignedPercent(value: number): string {
@@ -132,7 +132,7 @@ export function AllocationPage() {
             <div className="flex flex-col items-end">
               <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>Total Value</span>
               <span className="text-2xl font-semibold font-mono tracking-tight" style={{ color: "var(--text-primary)" }}>
-                {isPrivacyModeEnabled ? mask : "0.00"} <span className="text-xl text-[var(--text-muted)] font-sans ml-1">{baseSymbol}</span>
+                {isPrivacyModeEnabled ? mask : formatAmount(0, baseCurrency)} <span className="text-xl text-[var(--text-muted)] font-sans ml-1">{baseSymbol}</span>
               </span>
             </div>
           </div>
@@ -151,7 +151,7 @@ export function AllocationPage() {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       const percent = totalValue > 0 ? ((data.value / totalValue) * 100).toFixed(1) : "0.0";
-      const formattedValue = data.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const formattedValue = formatAmount(data.value, baseCurrency);
 
       return (
         <div className="p-3 rounded-lg shadow-xl border" style={{ background: "var(--bg-base)", borderColor: "var(--border-primary)" }}>
@@ -226,7 +226,7 @@ export function AllocationPage() {
           <div className="flex flex-col items-end">
             <span className="text-sm font-medium" style={{ color: "var(--text-tertiary)" }}>Total Value</span>
             <span className="text-2xl font-semibold font-mono tracking-tight" style={{ color: "var(--text-primary)" }}>
-              {isPrivacyModeEnabled ? mask : totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xl text-[var(--text-muted)] font-sans ml-1">{baseSymbol}</span>
+              {isPrivacyModeEnabled ? mask : formatAmount(totalValue, baseCurrency)} <span className="text-xl text-[var(--text-muted)] font-sans ml-1">{baseSymbol}</span>
             </span>
           </div>
         </div>
@@ -290,29 +290,29 @@ export function AllocationPage() {
                     <div className="col-span-3 flex flex-col items-end overflow-hidden">
                       <span
                         className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
-                        title={isPrivacyModeEnabled ? undefined : `${item.price} ${item.priceCurrency}`}
+                        title={isPrivacyModeEnabled ? undefined : `${formatAmount(item.price, item.priceCurrency)} ${item.priceCurrency}`}
                       >
-                        {isPrivacyModeEnabled ? mask : item.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.priceCurrency}
+                        {isPrivacyModeEnabled ? mask : formatAmount(item.price, item.priceCurrency)} {item.priceCurrency}
                       </span>
                       <span
                         className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5 truncate w-full text-right"
-                        title={isPrivacyModeEnabled ? undefined : `Avg: ${item.avgCost} ${item.costCurrency}`}
+                        title={isPrivacyModeEnabled ? undefined : `Avg: ${formatAmount(item.avgCost, item.costCurrency)} ${item.costCurrency}`}
                       >
-                        Avg Cost: {isPrivacyModeEnabled ? mask : item.avgCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.costCurrency}
+                        Avg Cost: {isPrivacyModeEnabled ? mask : formatAmount(item.avgCost, item.costCurrency)} {item.costCurrency}
                       </span>
                     </div>
                     <div className="col-span-3 flex flex-col items-end overflow-hidden">
                       <span
                         className="text-sm font-mono text-[var(--text-secondary)] truncate w-full text-right"
-                        title={isPrivacyModeEnabled ? undefined : `${item.value} ${baseCurrency}`}
+                        title={isPrivacyModeEnabled ? undefined : `${formatAmount(item.value, baseCurrency)} ${baseCurrency}`}
                       >
-                        {isPrivacyModeEnabled ? mask : item.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {baseSymbol}
+                        {isPrivacyModeEnabled ? mask : formatAmount(item.value, baseCurrency)} {baseSymbol}
                       </span>
                       <span
                         className="text-xs font-mono text-[var(--text-tertiary)] mt-0.5 truncate w-full text-right"
-                        title={isPrivacyModeEnabled ? undefined : `${item.quantity} shares x ${item.price} ${item.priceCurrency}`}
+                        title={isPrivacyModeEnabled ? undefined : `${item.quantity} shares x ${formatAmount(item.price, item.priceCurrency)} ${item.priceCurrency}`}
                       >
-                        {isPrivacyModeEnabled ? mask : item.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares x {isPrivacyModeEnabled ? mask : item.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.priceCurrency}
+                        {isPrivacyModeEnabled ? mask : item.quantity.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares x {isPrivacyModeEnabled ? mask : formatAmount(item.price, item.priceCurrency)} {item.priceCurrency}
                       </span>
                     </div>
                     <div className="col-span-2 flex flex-col items-end justify-center overflow-hidden">
@@ -358,10 +358,10 @@ export function AllocationPage() {
 
                 <div className="flex flex-col max-h-[18rem] overflow-y-auto overflow-x-hidden">
                   {holdingsData.map((item) => {
-                    const avgStr = formatAmount(item.avgCostBase);
-                    const costStr = formatAmount(item.totalCostBase);
-                    const valStr = formatAmount(item.value);
-                    const plValueStr = formatSignedCurrency(item.plBase, baseSymbol);
+                    const avgStr = formatAmount(item.avgCostBase, baseCurrency);
+                    const costStr = formatAmount(item.totalCostBase, baseCurrency);
+                    const valStr = formatAmount(item.value, baseCurrency);
+                    const plValueStr = formatSignedCurrency(item.plBase, baseCurrency, baseSymbol);
                     const plPctStr = formatSignedPercent(item.plPercent);
                     const plColor = getPlColor(item.plBase);
 
@@ -452,9 +452,9 @@ export function AllocationPage() {
                     <span
                       className="text-sm font-mono font-semibold truncate w-full text-right"
                       style={{ color: "var(--text-primary)" }}
-                      title={isPrivacyModeEnabled ? undefined : `${formatAmount(totalCostBase)} ${baseSymbol}`}
+                      title={isPrivacyModeEnabled ? undefined : `${formatAmount(totalCostBase, baseCurrency)} ${baseSymbol}`}
                     >
-                      {isPrivacyModeEnabled ? mask : formatAmount(totalCostBase)} {baseSymbol}
+                      {isPrivacyModeEnabled ? mask : formatAmount(totalCostBase, baseCurrency)} {baseSymbol}
                     </span>
                   </div>
 
@@ -462,9 +462,9 @@ export function AllocationPage() {
                     <span
                       className="text-sm font-mono font-semibold truncate w-full text-right"
                       style={{ color: "var(--text-primary)" }}
-                      title={isPrivacyModeEnabled ? undefined : `${formatAmount(totalValue)} ${baseSymbol}`}
+                      title={isPrivacyModeEnabled ? undefined : `${formatAmount(totalValue, baseCurrency)} ${baseSymbol}`}
                     >
-                      {isPrivacyModeEnabled ? mask : formatAmount(totalValue)} {baseSymbol}
+                      {isPrivacyModeEnabled ? mask : formatAmount(totalValue, baseCurrency)} {baseSymbol}
                     </span>
                   </div>
 
@@ -472,9 +472,9 @@ export function AllocationPage() {
                     <span
                       className="text-sm font-mono font-semibold truncate w-full text-right"
                       style={{ color: getPlColor(totalPlBase) }}
-                      title={isPrivacyModeEnabled ? undefined : formatSignedCurrency(totalPlBase, baseSymbol)}
+                      title={isPrivacyModeEnabled ? undefined : formatSignedCurrency(totalPlBase, baseCurrency, baseSymbol)}
                     >
-                      {isPrivacyModeEnabled ? `${mask} ${baseSymbol}` : formatSignedCurrency(totalPlBase, baseSymbol)}
+                      {isPrivacyModeEnabled ? `${mask} ${baseSymbol}` : formatSignedCurrency(totalPlBase, baseCurrency, baseSymbol)}
                     </span>
                     <span
                       className="text-xs font-mono font-medium mt-0.5 truncate w-full text-right"

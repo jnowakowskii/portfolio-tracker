@@ -2,19 +2,23 @@ import { useState, useMemo } from "react";
 import { Wallet, PieChart, Activity } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { SummaryCard } from "../components/ui/SummaryCard";
-import { CURRENCY_SYMBOLS, normalizeQuote, getFxRate } from "../services/marketData";
+import { CURRENCY_SYMBOLS, normalizeQuote, getFxRate, formatCurrencyNumber } from "../services/marketData";
 import { usePortfolioStore } from "../store/usePortfolioStore";
 
-function formatCurrency(value: number, symbol: string): string {
+function formatCurrency(value: number, currency: string, symbol: string): string {
   const abs = Math.abs(value);
-  const formatted = abs.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatted = formatCurrencyNumber(abs, currency);
   return `${value < 0 ? "-" : ""}${formatted} ${symbol}`;
 }
 
-const yAxisFormatter = (value: number, symbol: string) => {
-  if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M ${symbol}`;
-  if (value >= 1000) return `${(value / 1000).toFixed(1)}k ${symbol}`;
-  return `${value} ${symbol}`;
+const yAxisFormatter = (value: number, currency: string, symbol: string) => {
+  if (value >= 1000000) {
+    return `${formatCurrencyNumber(value / 1000000, currency, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M ${symbol}`;
+  }
+  if (value >= 1000) {
+    return `${formatCurrencyNumber(value / 1000, currency, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k ${symbol}`;
+  }
+  return `${formatCurrencyNumber(value, currency, { maximumFractionDigits: 2 })} ${symbol}`;
 };
 
 const CHART_COLOR = "var(--color-success)";
@@ -87,10 +91,10 @@ export function DashboardPage() {
   })();
 
   const absChangeValue = Math.abs(dailyChangeValue / baseRate);
-  const displayChangeVal = formatCurrency(absChangeValue, baseSymbol);
+  const displayChangeVal = formatCurrency(absChangeValue, baseCurrency, baseSymbol);
   const displayChangeStr = `${displayChangeVal} ${weightedDailyChange >= 0 ? "+" : ""}${weightedDailyChange.toFixed(2)}%`;
-  const displayValue = formatCurrency(displayPortfolioValue, baseSymbol);
-  const displayPL = `${unrealizedPL >= 0 ? "+" : ""}${formatCurrency(unrealizedPL, baseSymbol)}`;
+  const displayValue = formatCurrency(displayPortfolioValue, baseCurrency, baseSymbol);
+  const displayPL = `${unrealizedPL >= 0 ? "+" : ""}${formatCurrency(unrealizedPL, baseCurrency, baseSymbol)}`;
   const displayPLPct = `${unrealizedPLPercent >= 0 ? "+" : ""}${unrealizedPLPercent.toFixed(1)}%`;
 
   return (
@@ -152,7 +156,7 @@ export function DashboardPage() {
                     />
                     <YAxis
                       domain={['auto', 'auto']}
-                      tickFormatter={(value) => (isPrivacyModeEnabled ? mask : yAxisFormatter(value, baseSymbol))}
+                      tickFormatter={(value) => (isPrivacyModeEnabled ? mask : yAxisFormatter(value, baseCurrency, baseSymbol))}
                       stroke="var(--text-tertiary)"
                       tick={{ fill: 'var(--text-tertiary)', fontSize: 13 }}
                       tickLine={false}
@@ -163,7 +167,7 @@ export function DashboardPage() {
                       contentStyle={{ backgroundColor: 'var(--bg-panel)', borderColor: 'var(--border-primary)', color: '#fff', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.5)' }}
                       itemStyle={{ color: CHART_COLOR, fontWeight: 600 }}
                       labelStyle={{ color: 'var(--text-muted)', marginBottom: '4px' }}
-                      formatter={(value: any) => [isPrivacyModeEnabled ? mask : `${formatCurrency(Number(value), baseSymbol)}`, 'Value']}
+                      formatter={(value: any) => [isPrivacyModeEnabled ? mask : `${formatCurrency(Number(value), baseCurrency, baseSymbol)}`, 'Value']}
                     />
                     <Area
                       type="monotone"
@@ -256,7 +260,7 @@ export function DashboardPage() {
                         {/* transaction right side */}
                         <div className="flex flex-col items-end shrink-0 ml-4">
                           <div className="text-sm font-semibold font-mono" style={{ color: "var(--text-primary)" }}>
-                            {isPrivacyModeEnabled ? mask : `${sym}${tx.price.toFixed(2)}`}
+                            {isPrivacyModeEnabled ? mask : `${sym}${formatCurrencyNumber(tx.price, tx.currency)}`}
                           </div>
                           <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
                             x{isPrivacyModeEnabled ? mask : tx.quantity} shares
