@@ -31,6 +31,12 @@ import {
   type HistoricalPrice,
 } from "../services/chartLogic";
 
+function applyTheme(theme: "dark" | "light") {
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-theme", theme);
+  }
+}
+
 function applyCallResult(
   prev: ApiStat,
   success: boolean,
@@ -144,7 +150,10 @@ export const usePortfolioStore = create<PortfolioState>()(
       watchlist: [],
 
       // actions
-      setTheme: (theme) => set({ theme }),
+      setTheme: (theme) => {
+        applyTheme(theme);
+        set({ theme });
+      },
       togglePrivacyMode: () => set((state) => ({ isPrivacyModeEnabled: !state.isPrivacyModeEnabled })),
       resetApiStats: () => set({ apiStats: initialApiStats }),
       addToWatchlist: async (symbol) => {
@@ -423,6 +432,11 @@ export const usePortfolioStore = create<PortfolioState>()(
     {
       name: "portfolio-storage",
       storage: createJSONStorage(() => localStorage),
+      onRehydrateStorage: () => (state) => {
+        if (state?.theme) {
+          applyTheme(state.theme);
+        }
+      },
       // partialize to only persist data
       partialize: (state) => ({
         transactions: state.transactions,

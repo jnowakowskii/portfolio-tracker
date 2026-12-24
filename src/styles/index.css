@@ -2,6 +2,7 @@
 
 :root {
   /* dark mode - default */
+  color-scheme: dark;
   --bg-base: #0a0a0a;
   --bg-panel: #171717;
   --bg-nav: #121212;
@@ -46,7 +47,8 @@
 }
 
 /* light mode */
-[data-theme='light'] {
+:root[data-theme='light'] {
+  color-scheme: light;
   --bg-base: #f8fafc;
   --bg-panel: #ffffff;
   --bg-nav: #ffffff;
@@ -79,12 +81,16 @@
   --scrollbar-thumb-hover: #94a3b8;
 }
 
+html,
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+}
+
 html {
   font-size: 1.25rem;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  background-color: var(--bg-base);
-  color: var(--text-primary);
 }
 
 /* webkit custom scrollbar */

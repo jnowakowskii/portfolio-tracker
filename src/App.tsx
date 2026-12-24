@@ -30,15 +30,12 @@ function App() {
     );
   }, []);
 
+  const theme = usePortfolioStore((state) => state.theme);
+
   // theme observer
   useEffect(() => {
-    const unsub = usePortfolioStore.subscribe((state) => {
-      document.documentElement.setAttribute("data-theme", state.theme);
-    });
-    // set initial
-    document.documentElement.setAttribute("data-theme", usePortfolioStore.getState().theme);
-    return unsub;
-  }, []);
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const handleEditTransaction = (tx: Transaction) => {
     setEditTransactionData(tx);
