@@ -190,17 +190,23 @@ export const usePortfolioStore = create<PortfolioState>()(
       },
       setBaseCurrency: async (currency: SupportedCurrency) => {
         const state = get();
+        if (currency === state.baseCurrency) return;
         const pivot = state.fxRates[currency];
+        const hasValidPivot = Boolean(pivot && pivot > 0);
         let rebasedRates: FxRates = state.fxRates;
-        if (pivot && pivot > 0) {
+        let rebasedHistory = state.portfolioHistory;
+        if (hasValidPivot) {
           rebasedRates = Object.fromEntries(
             Object.entries(state.fxRates).map(([k, v]) => [k, v / pivot])
           );
           rebasedRates[currency] = 1.0;
+          rebasedHistory = state.portfolioHistory.map((p) => ({
+            ...p,
+            value: p.value / pivot,
+          }));
         }
-        set({ baseCurrency: currency, fxRates: rebasedRates });
-        // force refresh FX rates, portfolio history, and dividends for the new base currency
-        await get().fetchMarketData(undefined, true);
+        set({ baseCurrency: currency, fxRates: rebasedRates, portfolioHistory: rebasedHistory });
+        await get().fetchMarketData(undefined, !hasValidPivot);
       },
 
       importTransactions: async (txs) => {
@@ -319,9 +325,10 @@ export const usePortfolioStore = create<PortfolioState>()(
 
           const sortedSymbols = [...symbols].sort();
           const symbolsChanged = JSON.stringify(sortedSymbols) !== JSON.stringify(state.lastFetchedSymbols);
-          const timeSinceLastFetch = Date.now() - (state.apiStats.lastFetchTime ? new Date(state.apiStats.lastFetchTime).getTime() : 0);
+          const parsedLastFetch = state.apiStats.lastFetchTime ? new Date(state.apiStats.lastFetchTime).getTime() : 0;
+          const timeSinceLastFetch = Date.now() - (Number.isNaN(parsedLastFetch) ? 0 : parsedLastFetch);
           const hasSubUnitQuotes = state.quotes.some(q => Boolean(SUB_UNIT_CURRENCIES[q.currency]));
-          const needsApiFetch = forceApiRefresh || symbolsChanged || hasSubUnitQuotes || timeSinceLastFetch > 5 * 60 * 1000;
+          const needsApiFetch = forceApiRefresh || symbolsChanged || hasSubUnitQuotes || timeSinceLastFetch > 3 * 60 * 1000;
 
           let marketQuotes: MarketQuote[] = state.quotes.map(normalizeQuote);
           let rates: FxRates = state.fxRates;
@@ -456,6 +463,7 @@ export const usePortfolioStore = create<PortfolioState>()(
         receivedDividends: state.receivedDividends,
         totalReceivedDividends: state.totalReceivedDividends,
         apiStats: state.apiStats,
+        lastFetchedSymbols: state.lastFetchedSymbols,
         isPrivacyModeEnabled: state.isPrivacyModeEnabled,
         watchlist: state.watchlist,
       }),
