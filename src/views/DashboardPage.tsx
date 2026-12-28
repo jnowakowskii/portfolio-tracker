@@ -70,22 +70,22 @@ export function DashboardPage() {
   const { weightedDailyChange, dailyChangeValue } = (() => {
     if (!holdings.length || !quotes.length) return { weightedDailyChange: 0, dailyChangeValue: 0 };
     const priceMap = new Map(quotes.map(q => [q.symbol, normalizeQuote(q)]));
-    let totalW = 0, weightedSum = 0, totalChangeValue = 0;
+    let totalOldValue = 0, totalChangeValue = 0;
     for (const h of holdings) {
       const q = priceMap.get(h.symbol);
       if (q) {
-        const rate = getFxRate(q.currency, fxRates);
-        const v = h.quantity * q.price * rate;
-        weightedSum += q.change_percent * v;
-        totalW += v;
+        const denom = 1 + q.change_percent / 100;
+        if (denom <= 0) continue;
 
-        const oldPrice = q.price / (1 + q.change_percent / 100);
-        const changeValue = h.quantity * (q.price - oldPrice) * rate;
-        totalChangeValue += changeValue;
+        const rate = getFxRate(q.currency, fxRates);
+        const currentValue = h.quantity * q.price * rate;
+        const oldValue = currentValue / denom;
+        totalOldValue += oldValue;
+        totalChangeValue += currentValue - oldValue;
       }
     }
     return {
-      weightedDailyChange: totalW > 0 ? weightedSum / totalW : 0,
+      weightedDailyChange: totalOldValue > 0 ? (totalChangeValue / totalOldValue) * 100 : 0,
       dailyChangeValue: totalChangeValue
     };
   })();
