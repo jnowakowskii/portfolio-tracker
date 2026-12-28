@@ -238,7 +238,7 @@ export const usePortfolioStore = create<PortfolioState>()(
           const state = get();
           const hadSubUnitQuotes = state.quotes.some(q => Boolean(SUB_UNIT_CURRENCIES[q.currency]));
           const normalizedQuotes = state.quotes.map(normalizeQuote);
-          const currentHoldings = aggregateHoldings(result);
+          const currentHoldings = aggregateHoldings(result, state.fxRates);
           set({
             holdings: currentHoldings,
             quotes: normalizedQuotes,
@@ -299,7 +299,7 @@ export const usePortfolioStore = create<PortfolioState>()(
           const txs = overrideTxs || state.transactions;
           const currentBaseCurrency = state.baseCurrency;
 
-          const currentHoldings = aggregateHoldings(txs);
+          let currentHoldings = aggregateHoldings(txs, state.fxRates);
           set({ holdings: currentHoldings });
 
           const symbols = Array.from(new Set([...txs.map(t => t.symbol), ...state.watchlist]));
@@ -407,9 +407,10 @@ export const usePortfolioStore = create<PortfolioState>()(
           }
 
           // run calculations
+          currentHoldings = aggregateHoldings(txs, rates);
           const pValue = calculatePortfolioValue(currentHoldings, marketQuotes, rates);
           const tCost = calculateTotalCost(currentHoldings, rates);
-          set({ portfolioValue: pValue, totalCost: tCost });
+          set({ holdings: currentHoldings, portfolioValue: pValue, totalCost: tCost });
 
           const divRes = calculateDividends(
             txs,

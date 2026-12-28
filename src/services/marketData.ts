@@ -213,8 +213,22 @@ export function normalizeQuote(quote: MarketQuote): MarketQuote {
   };
 }
 
+function convertCost(
+  amount: number,
+  fromCurrency: string,
+  toCurrency: string,
+  fxRates?: FxRates
+): number {
+  if (fromCurrency === toCurrency) return amount;
+  const rates = fxRates ?? {};
+  const fromRate = getFxRate(fromCurrency, rates);
+  const toRate = getFxRate(toCurrency, rates);
+  if (toRate <= 0) return amount;
+  return amount * (fromRate / toRate);
+}
+
 // transactions into net holdings per symbol (processed chronologically for accurate moving-average cost basis)
-export function aggregateHoldings(transactions: Transaction[]): PortfolioHolding[] {
+export function aggregateHoldings(transactions: Transaction[], fxRates?: FxRates): PortfolioHolding[] {
   const sorted = [...transactions].sort((a, b) => {
     const timeDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
     if (timeDiff !== 0) return timeDiff;
@@ -224,21 +238,23 @@ export function aggregateHoldings(transactions: Transaction[]): PortfolioHolding
   const map = new Map<string, PortfolioHolding>();
 
   for (const tx of sorted) {
+    const txCurrency = tx.currency || "PLN";
     const existing = map.get(tx.symbol) ?? {
       symbol: tx.symbol,
       quantity: 0,
       totalCost: 0,
-      currency: tx.currency || "PLN",
+      currency: getMajorCurrency(txCurrency),
     };
 
     if (tx.side === "BUY") {
       if (existing.quantity <= 1e-8) {
         existing.quantity = 0;
         existing.totalCost = 0;
-        existing.currency = tx.currency || "PLN";
+        existing.currency = getMajorCurrency(txCurrency);
       }
+      const rawTxCost = tx.quantity * tx.price + tx.commission;
       existing.quantity += tx.quantity;
-      existing.totalCost += tx.quantity * tx.price + tx.commission;
+      existing.totalCost += convertCost(rawTxCost, txCurrency, existing.currency, fxRates);
     } else {
       const avgCost = existing.quantity > 0 ? existing.totalCost / existing.quantity : 0;
       const sellQty = Math.min(tx.quantity, existing.quantity);
