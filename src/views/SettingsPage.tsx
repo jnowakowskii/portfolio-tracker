@@ -3,7 +3,7 @@ import { Trash2, ChevronDown, RefreshCw, RotateCcw, Activity, Download, Upload, 
 import { save, open } from '@tauri-apps/plugin-dialog';
 import { writeTextFile, readTextFile } from '@tauri-apps/plugin-fs';
 import Database from "@tauri-apps/plugin-sql";
-import { SUPPORTED_CURRENCIES, CURRENCY_SYMBOLS, type SupportedCurrency } from "../services/marketData";
+import { SUPPORTED_CURRENCIES, CURRENCY_SYMBOLS, validateImportedTransactions, type SupportedCurrency, type Transaction } from "../services/marketData";
 import { usePortfolioStore } from "../store/usePortfolioStore";
 
 type ResetStep = "idle" | "confirm-text" | "final-warning";
@@ -60,7 +60,7 @@ export function SettingsPage() {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [importStep, setImportStep] = useState<"idle" | "confirm">("idle");
-  const [importedTxs, setImportedTxs] = useState<any[]>([]);
+  const [importedTxs, setImportedTxs] = useState<Omit<Transaction, "id">[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [now, setNow] = useState(Date.now());
 
@@ -128,12 +128,9 @@ export function SettingsPage() {
       if (selected && typeof selected === 'string') {
         const contents = await readTextFile(selected);
         const parsed = JSON.parse(contents);
-        if (Array.isArray(parsed)) {
-          setImportedTxs(parsed);
-          setImportStep("confirm");
-        } else {
-          alert("Invalid backup file format.");
-        }
+        const validated = validateImportedTransactions(parsed);
+        setImportedTxs(validated);
+        setImportStep("confirm");
       }
     } catch (e) {
       alert("Import failed: " + e);

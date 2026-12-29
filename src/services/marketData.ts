@@ -293,6 +293,80 @@ export function calculatePortfolioValue(
 }
 
 
+export function validateImportedTransactions(raw: unknown): Omit<Transaction, "id">[] {
+  if (!Array.isArray(raw)) {
+    throw new Error("Backup file must contain a JSON array of transactions.");
+  }
+
+  return raw.map((entry, index) => {
+    const row = index + 1;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error(`Row ${row}: transaction must be an object.`);
+    }
+
+    const item = entry as Record<string, unknown>;
+
+    if (typeof item.symbol !== "string" || item.symbol.trim().length === 0) {
+      throw new Error(`Row ${row}: missing or invalid symbol.`);
+    }
+    const symbol = item.symbol.trim().toUpperCase();
+
+    if (typeof item.side !== "string") {
+      throw new Error(`Row ${row}: missing or invalid side (must be BUY or SELL).`);
+    }
+    const side = item.side.trim().toUpperCase();
+    if (side !== "BUY" && side !== "SELL") {
+      throw new Error(`Row ${row}: invalid side "${item.side}" (must be BUY or SELL).`);
+    }
+
+    if (typeof item.quantity !== "number" || !Number.isFinite(item.quantity) || item.quantity <= 0) {
+      throw new Error(`Row ${row}: quantity must be a positive number.`);
+    }
+
+    if (typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0) {
+      throw new Error(`Row ${row}: price must be a non-negative number.`);
+    }
+
+    let commission = 0;
+    if (item.commission !== undefined && item.commission !== null) {
+      if (typeof item.commission !== "number" || !Number.isFinite(item.commission) || item.commission < 0) {
+        throw new Error(`Row ${row}: commission must be a non-negative number.`);
+      }
+      commission = item.commission;
+    }
+
+    if (
+      typeof item.date !== "string" ||
+      item.date.trim().length === 0 ||
+      Number.isNaN(new Date(item.date).getTime())
+    ) {
+      throw new Error(`Row ${row}: missing or invalid date.`);
+    }
+    const date = item.date.trim();
+
+    let currency = "PLN";
+    if (item.currency !== undefined && item.currency !== null) {
+      if (typeof item.currency !== "string" || item.currency.trim().length === 0) {
+        throw new Error(`Row ${row}: invalid currency.`);
+      }
+      const trimmedCurrency = item.currency.trim();
+      currency = SUB_UNIT_CURRENCIES[trimmedCurrency]
+        ? trimmedCurrency
+        : trimmedCurrency.toUpperCase();
+    }
+
+    return {
+      symbol,
+      side,
+      quantity: item.quantity,
+      price: item.price,
+      commission,
+      date,
+      currency,
+    };
+  });
+}
+
 // calculate total cost basis
 export function calculateTotalCost(
   holdings: PortfolioHolding[],

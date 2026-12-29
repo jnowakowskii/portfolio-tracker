@@ -8,6 +8,7 @@ import {
   calculatePortfolioValue,
   calculateTotalCost,
   normalizeQuote,
+  validateImportedTransactions,
   SUB_UNIT_CURRENCIES,
   type MarketQuote,
   type Transaction,
@@ -210,21 +211,56 @@ export const usePortfolioStore = create<PortfolioState>()(
       },
 
       importTransactions: async (txs) => {
+        const validated = validateImportedTransactions(txs);
+        const db = await Database.load("sqlite:portfolio.db");
+        const maxRows = await db.select<Array<{ maxId: number }>>(
+          "SELECT COALESCE(MAX(id), 0) AS maxId FROM transactions"
+        );
+        const previousMaxId = Number(maxRows[0]?.maxId ?? 0);
+
+        const CHUNK_SIZE = 100;
         try {
-          const db = await Database.load("sqlite:portfolio.db");
-          await db.execute("DELETE FROM transactions");
-          for (const tx of txs) {
+          for (let i = 0; i < validated.length; i += CHUNK_SIZE) {
+            const chunk = validated.slice(i, i + CHUNK_SIZE);
+            const placeholders: string[] = [];
+            const params: unknown[] = [];
+
+            for (let j = 0; j < chunk.length; j++) {
+              const tx = chunk[j];
+              const base = j * 7;
+              placeholders.push(
+                `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7})`
+              );
+              params.push(
+                tx.symbol,
+                tx.side,
+                tx.quantity,
+                tx.price,
+                tx.commission,
+                tx.date,
+                tx.currency
+              );
+            }
+
             await db.execute(
-              "INSERT INTO transactions (symbol, side, quantity, price, commission, date, currency) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-              [tx.symbol, tx.side, tx.quantity, tx.price, tx.commission, tx.date, tx.currency]
+              `INSERT INTO transactions (symbol, side, quantity, price, commission, date, currency) VALUES ${placeholders.join(", ")}`,
+              params
             );
           }
-          await get().loadTransactions();
-          await get().fetchMarketData();
+
+          await db.execute("DELETE FROM transactions WHERE id <= $1", [previousMaxId]);
         } catch (error) {
+          try {
+            await db.execute("DELETE FROM transactions WHERE id > $1", [previousMaxId]);
+          } catch (rollbackError) {
+            console.error("Failed to roll back partial import:", rollbackError);
+          }
           console.error("Failed to import transactions:", error);
           throw error;
         }
+
+        await get().loadTransactions();
+        await get().fetchMarketData();
       },
 
       loadTransactions: async () => {
